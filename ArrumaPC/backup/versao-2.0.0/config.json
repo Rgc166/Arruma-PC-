@@ -1,0 +1,111 @@
+{
+  "_leia": "Depois de editar, rode o Instalar.bat de novo em cada PC. Barras invertidas sempre duplas. Apelidos: {Downloads} {Documentos} {AreaDeTrabalho} {Imagens} {Videos} e variáveis como %USERPROFILE%.",
+
+  "pastaInstalacao": "C:\\Users\\Public\\ArrumaPC",
+  "teclaDeAtalho": "Ctrl+Alt+L",
+  "github": "",
+
+  "diasInatividade": 90,
+  "diasProjetos": 120,
+  "considerarUltimoAcesso": true,
+  "usarLixeira": true,
+  "diasRetencaoLogs": 30,
+  "segundosResumoAuto": 10,
+
+  "tarefasAuto": {
+    "areaDeTrabalho": true,
+    "downloadsEDocumentos": true,
+    "projetosAntigos": true,
+    "cachesFerramentas": false,
+    "temporarios": true,
+    "prefetch": true,
+    "esvaziarLixeira": false
+  },
+
+  "areaDeTrabalho": {
+    "mostrarLixeira": true,
+    "organizarIcones": true,
+    "cantoDosProjetos": "superior-direito",
+    "exclusoes": [],
+    "atalhos": [
+      {
+        "nome": "Google Chrome",
+        "caminhos": [
+          "%ProgramFiles%\\Google\\Chrome\\Application\\chrome.exe",
+          "%ProgramFiles(x86)%\\Google\\Chrome\\Application\\chrome.exe",
+          "%LOCALAPPDATA%\\Google\\Chrome\\Application\\chrome.exe"
+        ]
+      },
+      {
+        "nome": "Unity Hub",
+        "caminhos": [
+          "%ProgramFiles%\\Unity Hub\\Unity Hub.exe",
+          "%ProgramFiles(x86)%\\Unity Hub\\Unity Hub.exe",
+          "%LOCALAPPDATA%\\Programs\\Unity Hub\\Unity Hub.exe",
+          "%LOCALAPPDATA%\\Programs\\unityhub\\Unity Hub.exe",
+          "%ProgramFiles%\\Unity\\Unity Hub\\Unity Hub.exe"
+        ]
+      }
+    ]
+  },
+
+  "pastasLimpar": [ "{Downloads}", "{Documentos}" ],
+  "pastasProjetos": [
+    "{AreaDeTrabalho}", "{Documentos}", "{Downloads}", "{Imagens}", "{Videos}",
+    "%USERPROFILE%\\AndroidStudioProjects", "%USERPROFILE%\\Unity Projects", "%USERPROFILE%\\UnityProjects", "%USERPROFILE%\\source\\repos"
+  ],
+
+  "exclusoes": [
+    "Adobe", "Unity", "My Games", "Meus Jogos", "Visual Studio*", "WindowsPowerShell", "PowerShell",
+    "Modelos Personalizados do Office", "Custom Office Templates"
+  ],
+
+  "cachesFerramentas": [
+    "%APPDATA%\\Adobe\\Common\\Media Cache*",
+    "%USERPROFILE%\\.gradle\\caches",
+    "%LOCALAPPDATA%\\Blender Foundation\\Blender\\Cache"
+  ],
+
+  "tiposProjeto": [
+    { "nome": "Unity", "cor": "#4FC3F7", "deteccao": "pasta", "pastas": ["Assets", "ProjectSettings"], "processos": ["Unity", "Unity Hub"] },
+    { "nome": "Android Studio", "cor": "#81C784", "deteccao": "pasta", "pastas": ["app"], "qualquerArquivo": ["settings.gradle", "settings.gradle.kts"], "processos": ["studio64", "adb", "emulator", "qemu-system-*", "java:gradle"] },
+    { "nome": "Unreal", "cor": "#B0BEC5", "deteccao": "pasta", "qualquerArquivo": ["*.uproject"], "processos": ["UnrealEditor", "UE4Editor"] },
+    { "nome": "Godot", "cor": "#64B5F6", "deteccao": "pasta", "qualquerArquivo": ["project.godot"], "processos": ["Godot*"] },
+    { "nome": "Adobe (pasta)", "cor": "#BA9BFF", "deteccao": "pasta", "qualquerArquivo": ["*.prproj", "*.aep"], "qualquerPasta": ["Adobe Premiere Pro*", "Adobe After Effects*"], "processos": ["Adobe Premiere Pro", "AfterFX", "Adobe Media Encoder"] },
+    { "nome": "Visual Studio", "cor": "#CE93D8", "deteccao": "pasta", "qualquerArquivo": ["*.sln", "*.slnx", "*.csproj", "*.vcxproj"], "processos": ["devenv"] },
+    { "nome": "Git", "cor": "#FF8A65", "deteccao": "pasta", "pastas": [".git"], "processos": [] },
+    { "nome": "Blender", "cor": "#FFB74D", "deteccao": "arquivo", "arquivos": ["*.blend"], "extras": ["1", "2"], "processos": ["blender"] },
+    { "nome": "Adobe", "cor": "#BA9BFF", "deteccao": "arquivo", "arquivos": ["*.psd", "*.psb", "*.ai", "*.prproj", "*.aep", "*.indd"], "processos": ["Photoshop", "Illustrator", "Adobe Premiere Pro", "AfterFX", "InDesign", "Adobe Media Encoder"] },
+    { "nome": "Figma", "cor": "#F48FB1", "deteccao": "arquivo", "arquivos": ["*.fig"], "processos": ["Figma"] },
+    { "nome": "Outros (só protege)", "cor": "#90A4AE", "deteccao": "pasta", "apagavel": false, "qualquerArquivo": ["package.json", "pyproject.toml", "requirements.txt", "CMakeLists.txt", "pubspec.yaml", "pom.xml", "build.gradle", "build.gradle.kts", "*.code-workspace"] },
+    { "nome": "Pasta de editor (só protege)", "cor": "#90A4AE", "deteccao": "pasta", "apagavel": false, "qualquerPasta": [".hg", ".svn", ".idea", ".vs", ".vscode"] }
+  ],
+
+  "temporarios": { "idadeMinimaHoras": 1 },
+
+  "sistema": {
+    "areaPublica": true,
+    "windowsTemp": true,
+    "diasQuarentena": 30,
+    "tempoMaximoSegundos": 300
+  },
+
+  "lixeira": { "diasParaEsvaziar": 7 },
+
+  "limpezaIntensa": {
+    "mostrarMenu": true,
+    "permitirNavegadoresPorComando": false,
+    "navegadores": ["chrome", "edge", "firefox", "brave", "opera"],
+    "exclusoesDisco": []
+  },
+
+  "apps": {
+    "mostrarMenu": true,
+    "protegidos": [
+      "Veyon*", "LanSchool*", "Microsoft Edge*", "*WebView*", "Microsoft Visual C++*", "Microsoft .NET*",
+      "Microsoft Windows Desktop Runtime*", "Microsoft ASP.NET*", "Microsoft Update Health*",
+      "Update for*Windows*", "Verificação de integridade*", "AMD *", "NVIDIA*", "Intel*", "Realtek*", "*Driver*",
+      "Microsoft Store", "Instalador de Aplicativo", "App Installer", "Segurança do Windows", "Configurações"
+    ]
+  }
+}

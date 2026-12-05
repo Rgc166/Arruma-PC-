@@ -1,0 +1,97 @@
+{
+  "_leia": "Depois de editar, rode o Instalar.bat de novo em cada PC. Barras invertidas sempre duplas. Apelidos aceitos em pastas: {Downloads} {Documentos} {AreaDeTrabalho} e variaveis como %USERPROFILE%.",
+
+  "pastaInstalacao": "C:\\Users\\Public\\ArrumaPC",
+  "teclaDeAtalho": "Ctrl+Alt+L",
+
+  "diasInatividade": 90,
+  "considerarUltimoAcesso": true,
+  "usarLixeira": true,
+  "diasRetencaoLogs": 30,
+  "segundosResumoAuto": 10,
+
+  "tarefasAuto": {
+    "areaDeTrabalho": true,
+    "downloadsEDocumentos": true,
+    "temporarios": true,
+    "sistema": true,
+    "esvaziarLixeira": false
+  },
+
+  "areaDeTrabalho": {
+    "mostrarLixeira": true,
+    "organizarIcones": true,
+    "cantoDosProjetos": "superior-direito",
+    "exclusoes": [],
+    "atalhos": [
+      {
+        "nome": "Google Chrome",
+        "caminhos": [
+          "%ProgramFiles%\\Google\\Chrome\\Application\\chrome.exe",
+          "%ProgramFiles(x86)%\\Google\\Chrome\\Application\\chrome.exe",
+          "%LOCALAPPDATA%\\Google\\Chrome\\Application\\chrome.exe"
+        ]
+      },
+      {
+        "nome": "Unity Hub",
+        "caminhos": [
+          "%ProgramFiles%\\Unity Hub\\Unity Hub.exe",
+          "%ProgramFiles(x86)%\\Unity Hub\\Unity Hub.exe",
+          "%LOCALAPPDATA%\\Programs\\Unity Hub\\Unity Hub.exe",
+          "%LOCALAPPDATA%\\Programs\\unityhub\\Unity Hub.exe",
+          "%ProgramFiles%\\Unity\\Unity Hub\\Unity Hub.exe"
+        ]
+      }
+    ]
+  },
+
+  "pastasLimpar": [ "{Downloads}", "{Documentos}" ],
+
+  "exclusoes": [
+    "Adobe",
+    "Unity",
+    "My Games",
+    "Meus Jogos",
+    "Visual Studio*",
+    "WindowsPowerShell",
+    "PowerShell",
+    "Modelos Personalizados do Office",
+    "Custom Office Templates"
+  ],
+
+  "projetos": {
+    "pastas": [ ".git", ".hg", ".svn", ".idea", ".vs", ".vscode" ],
+    "arquivos": [
+      "*.sln", "*.slnx", "*.csproj", "*.vcxproj", "*.uproject", "project.godot",
+      "build.gradle", "build.gradle.kts", "settings.gradle", "settings.gradle.kts",
+      "pom.xml", "package.json", "pyproject.toml", "requirements.txt",
+      "CMakeLists.txt", "pubspec.yaml", "*.code-workspace", "*.prproj", "*.aep"
+    ]
+  },
+
+  "temporarios": {
+    "idadeMinimaHoras": 1
+  },
+
+  "sistema": {
+    "areaPublica": true,
+    "windowsTemp": true,
+    "prefetch": true,
+    "diasQuarentena": 30,
+    "tempoMaximoSegundos": 300
+  },
+
+  "lixeira": {
+    "diasParaEsvaziar": 7
+  },
+
+  "apps": {
+    "mostrarMenu": true,
+    "protegidos": [
+      "Veyon*", "LanSchool*", "Microsoft Edge*", "*WebView*", "Microsoft Visual C++*", "Microsoft .NET*",
+      "Microsoft Windows Desktop Runtime*", "Microsoft ASP.NET*", "Microsoft Update Health*",
+      "Update for*Windows*", "Verificação de integridade*", "AMD *", "NVIDIA*", "Intel*", "Realtek*", "*Driver*",
+      "Microsoft Store", "Instalador de Aplicativo", "App Installer", "Segurança do Windows", "Configurações"
+    ]
+  }
+}
