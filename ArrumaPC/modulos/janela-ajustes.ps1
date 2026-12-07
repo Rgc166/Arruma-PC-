@@ -311,7 +311,7 @@ function Get-AjustesDaTela {
         exclusoes = [string[]]@($u.exclusoes.Text -split "`r?`n" | ForEach-Object { $_.Trim() } | Where-Object { $_ })
         github = $u.github.Text.Trim(); teclaDeAtalho = $u.Tecla
     }
-    $padrao = @{ diasInatividade = 90; diasProjetos = 120; diasRetencaoLogs = 30; usarLixeira = $true; considerarUltimoAcesso = $true; atualizacaoAutomatica = $true; exclusoes = @(); github = ''; teclaDeAtalho = 'Ctrl+Alt+F6' }
+    $padrao = @{ diasInatividade = 90; diasProjetos = 120; diasRetencaoLogs = 30; usarLixeira = $true; considerarUltimoAcesso = $true; atualizacaoAutomatica = $true; exclusoes = @(); github = ''; teclaDeAtalho = 'Ctrl+Alt+L' }
     $loc = New-Object psobject
     foreach ($k in $novo.Keys) {
         $b = Get-Valor $base $k $padrao[$k]

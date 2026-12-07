@@ -14,13 +14,14 @@ param(
 $ErrorActionPreference = 'Stop'
 
 # Só estes nomes saem do zip. Nada de subpastas estranhas, "..", .exe ou .dll.
-$script:NomePermitido = '^(ArrumaPC\.bat|ArrumaPC\.ps1|Atualizador\.ps1|Instalar\.bat|Desinstalar\.bat|README\.md|version\.json|config\.json|modulos/[A-Za-z0-9_-]{1,40}\.ps1)$'
+$script:NomePermitido = '^(ArrumaPC\.bat|ArrumaPC\.ps1|Atualizador\.ps1|Instalar\.bat|Desinstalar\.bat|README\.md|version\.json|config\.json|modulos/[A-Za-z0-9_-]{1,40}\.ps1|ajuda/[A-Za-z0-9_-]{1,40}\.png)$'
 
 function Expand-ZipArruma([string]$Arquivo, [string]$Pasta) {
     # Extrai só o que é permitido e devolve a versão. Lança erro se o pacote não for válido.
     Add-Type -AssemblyName System.IO.Compression, System.IO.Compression.FileSystem
     if (-not [IO.File]::Exists($Arquivo)) { throw "Não achei o arquivo: $Arquivo" }
     [void][IO.Directory]::CreateDirectory((Join-Path $Pasta 'modulos'))
+    [void][IO.Directory]::CreateDirectory((Join-Path $Pasta 'ajuda'))
     $z = [IO.Compression.ZipFile]::OpenRead($Arquivo)
     try {
         # Aceita os arquivos na raiz do zip ou dentro de uma pasta só (ex.: ArrumaPC/)
@@ -35,10 +36,17 @@ function Expand-ZipArruma([string]$Arquivo, [string]$Pasta) {
             if ($n -notmatch $script:NomePermitido) { continue }
             $total += $e.Length
             if ($e.Length -gt 5MB -or $total -gt 30MB) { throw 'O zip tem arquivos grandes demais para ser o ArrumaPC.' }
+            if ($n -like 'ajuda/*' -and $e.Length -gt 1536KB) { throw "Imagem do guia grande demais: $n" }
             [IO.Compression.ZipFileExtensions]::ExtractToFile($e, (Join-Path $Pasta $n.Replace('/', '\')), $true)
         }
     } finally { $z.Dispose() }
     if (-not [IO.File]::Exists((Join-Path $Pasta 'ArrumaPC.ps1'))) { throw 'Este zip não é do ArrumaPC: falta o ArrumaPC.ps1.' }
+    # Imagens do guia: só PNG de verdade (assinatura do arquivo), nada disfarçado
+    foreach ($f in [IO.Directory]::GetFiles((Join-Path $Pasta 'ajuda'), '*')) {
+        $cab = New-Object byte[] 8
+        $fs = [IO.File]::OpenRead($f); try { [void]$fs.Read($cab, 0, 8) } finally { $fs.Dispose() }
+        if (([BitConverter]::ToString($cab)) -ne '89-50-4E-47-0D-0A-1A-0A') { throw "O pacote tem uma imagem inválida: $([IO.Path]::GetFileName($f))." }
+    }
     foreach ($f in [IO.Directory]::GetFiles($Pasta, '*.ps1', 'AllDirectories')) {
         $erros = $null; $tk = $null
         [void][Management.Automation.Language.Parser]::ParseFile($f, [ref]$tk, [ref]$erros)
@@ -50,7 +58,7 @@ function Expand-ZipArruma([string]$Arquivo, [string]$Pasta) {
 }
 
 function Test-LinkNoCaminho([string]$Pasta) {
-    foreach ($p in @($Pasta, (Join-Path $Pasta 'modulos'))) {
+    foreach ($p in @($Pasta, (Join-Path $Pasta 'modulos'), (Join-Path $Pasta 'ajuda'))) {
         if ([IO.Directory]::Exists($p) -and ([IO.File]::GetAttributes($p) -band [IO.FileAttributes]::ReparsePoint)) { return $true }
     }
     return $false

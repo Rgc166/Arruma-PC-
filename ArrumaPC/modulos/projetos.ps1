@@ -69,27 +69,148 @@ function Resolve-Raizes([string[]]$Lista, [bool]$AvisarFaltando) {
     return , ([string[]]$r)
 }
 
-function Get-CachesSeguros($Cfg) {
+function Expand-CaminhoCuringa([string]$Caminho) {
+    # Expande * e ? em QUALQUER parte do caminho (ex.: Blender\*\scripts), pasta por pasta.
+    # Pastas achadas pelo curinga nunca são atalhos de pasta (junction/link): não seguimos.
+    $partes = $Caminho.Split('\')
+    $atuais = New-Object Collections.Generic.List[string]
+    $atuais.Add($partes[0] + '\')
+    for ($i = 1; $i -lt $partes.Length; $i++) {
+        $seg = $partes[$i]
+        if (-not $seg) { continue }
+        $prox = New-Object Collections.Generic.List[string]
+        foreach ($base in $atuais) {
+            if ($seg -match '[*?]') {
+                try { $l = [ArrumaPC.Nativo]::Listar($base) } catch { continue }
+                $rx = [ArrumaPC.Nativo]::Padrao($seg)
+                foreach ($e in $l) { if ($e.EhPasta -and -not $e.EhLink -and $rx.IsMatch($e.Nome)) { $prox.Add($e.Caminho) } }
+            } else {
+                $c = $base.TrimEnd('\') + '\' + $seg
+                $v = [ArrumaPC.Nativo]::Ver($c)
+                if ($null -ne $v -and $v.EhPasta) { $prox.Add($c) }
+            }
+            if ($prox.Count -gt 500) { break }          # trava contra curinga largo demais
+        }
+        $atuais = $prox
+        if ($atuais.Count -eq 0) { break }
+    }
+    return , $atuais.ToArray()
+}
+
+function Get-CachesSeguros($Cfg, $Lista = $null) {
     # Só aceita pasta de cache dentro do perfil do usuário, com "cache" no nome da última pasta,
-    # e nunca SDK nem emulador do Android (usados em aula).
+    # e nunca SDK nem emulador do Android (usados em aula). Curinga pode ficar em qualquer parte do caminho.
     $r = New-Object Collections.ArrayList
     $perfil = [ArrumaPC.Nativo]::CaminhoReal($env:USERPROFILE)
-    foreach ($t in $Cfg.Caches) {
-        $x = [Environment]::ExpandEnvironmentVariables($t).TrimEnd('\')
-        if ($x -match '%' -or $x -notmatch '^[A-Za-z]:\\' -or (Split-Path $x) -match '[*?]') { Add-Aviso "Cache ignorado no config: '$t'"; continue }
-        $pai = Split-Path $x; $nome = Split-Path $x -Leaf
-        try { $l = [ArrumaPC.Nativo]::Listar($pai) } catch { continue }
-        $rx = [ArrumaPC.Nativo]::Padrao($nome)
-        foreach ($e in $l) {
-            if (-not $e.EhPasta -or $e.EhLink -or -not $rx.IsMatch($e.Nome)) { continue }
-            $real = [ArrumaPC.Nativo]::CaminhoReal($e.Caminho)
+    $bases = @($perfil, [ArrumaPC.Nativo]::CaminhoReal($script:Pastas.Local), [ArrumaPC.Nativo]::CaminhoReal($script:Pastas.Roaming))
+    $fontes = if ($null -ne $Lista) { @($Lista) } else { @($Cfg.Caches) }
+    foreach ($t in $fontes) {
+        $x = [Environment]::ExpandEnvironmentVariables([string]$t).TrimEnd('\')
+        if ($x -match '%' -or $x -notmatch '^[A-Za-z]:\\[^*?]') { Add-Aviso "Cache ignorado no config: '$t'"; continue }
+        # A parte fixa (antes do primeiro curinga) tem que estar dentro do perfil: nada de "C:\*\..."
+        $k = $x.IndexOfAny([char[]]'*?')
+        $fixo = if ($k -ge 0) { $x.Substring(0, $x.LastIndexOf('\', $k)) } else { Split-Path $x }
+        $okFixo = $false
+        foreach ($b in @($env:USERPROFILE, $env:LOCALAPPDATA, $env:APPDATA)) { if ($b -and ($fixo -ieq $b.TrimEnd('\') -or [ArrumaPC.Nativo]::Dentro($fixo, $b))) { $okFixo = $true } }
+        if (-not $okFixo) { Add-Aviso "Cache ignorado no config (fora do perfil): '$t'"; continue }
+        foreach ($c in (Expand-CaminhoCuringa $x)) {
+            $e = [ArrumaPC.Nativo]::Ver($c)
+            if ($null -eq $e -or -not $e.EhPasta -or $e.EhLink) { continue }
+            $real = [ArrumaPC.Nativo]::CaminhoReal($c)
             $dentro = $false
-            foreach ($b in @($perfil, [ArrumaPC.Nativo]::CaminhoReal($script:Pastas.Local), [ArrumaPC.Nativo]::CaminhoReal($script:Pastas.Roaming))) { if ($real -and [ArrumaPC.Nativo]::Dentro($real, $b)) { $dentro = $true } }
+            foreach ($b in $bases) { if ($real -and [ArrumaPC.Nativo]::Dentro($real, $b)) { $dentro = $true } }
             if (-not $dentro -or (Split-Path $real -Leaf) -notmatch '(?i)cache' -or $real -match '(?i)\\(\.android|avd|sdk|android sdk)(\\|$)' -or (Test-ContemProtegida $real)) {
-                Add-Aviso "Cache recusado por segurança: '$($e.Caminho)'"; continue
+                Add-Aviso "Cache recusado por segurança: '$c'"; continue
             }
-            [void]$r.Add($real)
+            if (@($r | Where-Object { $_ -ieq $real }).Count -eq 0) { [void]$r.Add($real) }
         }
     }
     return , $r
+}
+
+
+# ---------- Unreal Engine ----------
+# Lixo que a Unreal recria sozinha. Config, Content, Plugins, Source, o .uproject e Saved\Config nunca entram.
+# A pasta Build fica de fora de propósito: alguns projetos guardam nela ícones e ajustes de empacotamento.
+$script:LixoUnrealSempre = @('DerivedDataCache', '.vs', 'Saved\Autosaves', 'Saved\Collections', 'Saved\Cooked', 'Saved\Crashes', 'Saved\Logs',
+    'Saved\MaterialStats', 'Saved\MaterialStatsDebug', 'Saved\Shaders', 'Saved\StagedBuilds', 'Saved\Temp')
+# Só em projeto SEM a pasta Source (só Blueprint). Em projeto C++ elas ficam: recompilar pede Visual Studio.
+$script:LixoUnrealSemCodigo = @('Binaries', 'Intermediate')
+$script:ProcessosUnreal = @('UnrealEditor', 'UnrealEditor-*', 'UE4Editor', 'UE4Editor-*')
+
+function Test-UnrealAberta {
+    return [bool](@(Get-Process -ErrorAction SilentlyContinue | Where-Object { $n = $_.ProcessName; @($script:ProcessosUnreal | Where-Object { $n -like $_ }).Count }).Count)
+}
+
+function Find-ProjetosUnreal($Cfg) {
+    # Pastas com um arquivo .uproject dentro das pastas de projetos do config (no máximo 6 níveis)
+    $achados = New-Object Collections.ArrayList
+    $rxUproject = [ArrumaPC.Nativo]::Padrao('*.uproject')
+    foreach ($raiz in (Resolve-Raizes $Cfg.PastasProjetos $false)) {
+        $pilha = New-Object Collections.Stack
+        $pilha.Push(@($raiz, 0))
+        while ($pilha.Count -gt 0 -and -not (Test-Cancelado)) {
+            $dir, $nivel = $pilha.Pop()
+            try { $l = [ArrumaPC.Nativo]::Listar($dir) } catch { continue }
+            if (@($l | Where-Object { -not $_.EhPasta -and $rxUproject.IsMatch($_.Nome) }).Count) {
+                if ($dir -ine $raiz -and @($achados | Where-Object { $_ -ieq $dir }).Count -eq 0) { [void]$achados.Add($dir) }
+                continue
+            }
+            if ($nivel -ge 6) { continue }
+            foreach ($e in $l) {
+                if (-not $e.EhPasta -or $e.EhLink -or $e.EhSistema -or (Test-Excluido $e $Cfg)) { continue }
+                if ($e.Nome -in 'node_modules', '.git', 'Library') { continue }
+                $pilha.Push(@($e.Caminho, ($nivel + 1)))
+            }
+        }
+    }
+    return , $achados
+}
+
+function Get-AlvosUnreal($Cfg) {
+    # Subpastas de lixo de cada projeto, já conferidas: existem, não são atalho de pasta e estão DENTRO do projeto
+    $alvos = New-Object Collections.ArrayList
+    foreach ($proj in (Find-ProjetosUnreal $Cfg)) {
+        $projReal = [ArrumaPC.Nativo]::CaminhoReal($proj)
+        if (-not $projReal -or (Test-ContemProtegida $projReal)) { continue }
+        # Tem código C++ se houver Source no projeto ou em algum plugin dele
+        $src = [ArrumaPC.Nativo]::Ver((Join-Path $proj 'Source'))
+        $temCodigo = ($null -ne $src -and $src.EhPasta) -or (@(Expand-CaminhoCuringa (Join-Path $proj 'Plugins\*\Source')).Count -gt 0)
+        $lista = @($script:LixoUnrealSempre)
+        if (-not $temCodigo) { $lista += $script:LixoUnrealSemCodigo }
+        foreach ($rel in $lista) {
+            $c = Join-Path $proj $rel
+            $e = [ArrumaPC.Nativo]::Ver($c)
+            if ($null -eq $e -or -not $e.EhPasta -or $e.EhLink) { continue }
+            $real = [ArrumaPC.Nativo]::CaminhoReal($c)
+            if (-not $real -or -not [ArrumaPC.Nativo]::Dentro($real, $projReal) -or (Test-ContemProtegida $real)) { Add-Aviso "Pasta da Unreal recusada por segurança: '$c'"; continue }
+            [void]$alvos.Add([pscustomobject]@{ Projeto = $projReal; Pasta = $real; CPlusPlus = $temCodigo })
+        }
+        if ($temCodigo) { Write-Registro "Unreal (C++, Binaries e Intermediate mantidas): $proj" } else { Write-Registro "Unreal: $proj" }
+    }
+    return , $alvos
+}
+
+function Get-CachesShaderUnreal {
+    # Cache de shaders da Unreal (DDC). UE 5.4+: Zen\Data. Versões antigas: DerivedDataCache. Só dentro do AppData\Local.
+    $r = New-Object Collections.ArrayList
+    $local = [ArrumaPC.Nativo]::CaminhoReal($script:Pastas.Local)
+    foreach ($rel in @('UnrealEngine\Common\Zen\Data', 'UnrealEngine\Common\DerivedDataCache')) {
+        $c = Join-Path $script:Pastas.Local $rel
+        $e = [ArrumaPC.Nativo]::Ver($c)
+        if ($null -eq $e -or -not $e.EhPasta -or $e.EhLink) { continue }
+        $real = [ArrumaPC.Nativo]::CaminhoReal($c)
+        if (-not $real -or -not $local -or -not [ArrumaPC.Nativo]::Dentro($real, $local)) { Add-Aviso "Cache da Unreal recusado por segurança: '$c'"; continue }
+        [void]$r.Add($real)
+    }
+    return , $r
+}
+
+function Stop-ZenServer {
+    # O zenserver segura o cache aberto. Só fecha se a Unreal NÃO estiver aberta (senão o aluno perde trabalho).
+    if (Test-UnrealAberta) { Add-Aviso 'A Unreal está aberta: o cache de shaders não foi limpo. Feche a Unreal e tente de novo.'; return $false }
+    foreach ($p in @(Get-Process -Name 'zenserver' -ErrorAction SilentlyContinue)) {
+        try { $p.Kill(); [void]$p.WaitForExit(5000); Write-Registro 'zenserver fechado para liberar o cache.' } catch { Write-Registro "Não consegui fechar o zenserver: $($_.Exception.Message)" }
+    }
+    return $true
 }

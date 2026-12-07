@@ -6,6 +6,9 @@ $script:NomesTarefas = [ordered]@{
     downloadsEDocumentos = 'Downloads e Documentos'
     projetosAntigos      = 'Projetos antigos'
     cachesFerramentas    = 'Caches de ferramentas'
+    cachesBlender        = 'Caches do Blender'
+    lixoUnreal           = 'Lixo dos projetos Unreal'
+    cacheUnreal          = 'Cache de shaders da Unreal'
     temporarios          = 'Arquivos temporários'
     prefetch             = 'Prefetch'
     esvaziarLixeira      = 'Esvaziar Lixeira'
@@ -239,10 +242,45 @@ function Get-PlanoAtalhos($Cfg) {
     return , $l
 }
 
+# Tarefas novas da 1.2 (Blender e Unreal): todas "limpam o conteúdo de pastas de cache", apagando de vez
+$script:TarefasExtras = @('cachesBlender', 'lixoUnreal', 'cacheUnreal')
+function Invoke-TarefaExtra([string]$Tarefa, $Cfg, [bool]$Simular) {
+    # Devolve um resultado (ArrumaPC.Limpeza) por pasta limpa
+    $r = New-Object Collections.ArrayList
+    switch ($Tarefa) {
+        'cachesBlender' {
+            foreach ($c in (Get-CachesSeguros $Cfg $Cfg.CachesBlender)) { [void]$r.Add((Invoke-LimpezaPasta $Tarefa $c ([DateTime]::MaxValue) '' $Simular)) }
+        }
+        'lixoUnreal' {
+            # Com a Unreal aberta não dá para saber qual projeto está em uso: não mexe em nenhum
+            if (Test-UnrealAberta) { Add-Aviso 'A Unreal está aberta: o lixo dos projetos Unreal não foi limpo. Feche a Unreal e tente de novo.'; break }
+            foreach ($a in (Get-AlvosUnreal $Cfg)) {
+                if (Test-Cancelado) { break }
+                [void]$r.Add((Invoke-LimpezaPasta $Tarefa $a.Pasta ([DateTime]::MaxValue) '' $Simular))
+            }
+        }
+        'cacheUnreal' {
+            $caches = Get-CachesShaderUnreal
+            if (-not $caches.Count) { break }
+            if ($Simular) {
+                if (Test-UnrealAberta) { Add-Aviso 'A Unreal está aberta: na hora de arrumar, o cache de shaders será pulado.' }
+            } elseif (-not (Stop-ZenServer)) { break }
+            Add-Aviso 'Cache de shaders da Unreal: a próxima vez que abrir cada projeto, a Unreal vai recompilar os shaders (pode demorar bastante).'
+            foreach ($c in $caches) { [void]$r.Add((Invoke-LimpezaPasta $Tarefa $c ([DateTime]::MaxValue) '' $Simular)) }
+        }
+    }
+    return , $r
+}
+function Add-ExtraPlano($Plano, [string]$Tarefa, $X) {
+    if (-not $Plano.Extras.Contains($Tarefa)) { $Plano.Extras[$Tarefa] = @{ Arquivos = 0; Bytes = [long]0 } }
+    $Plano.Extras[$Tarefa].Arquivos += $X.Removidos
+    $Plano.Extras[$Tarefa].Bytes += $X.Bytes
+}
+
 function New-Plano($Cfg, $Tarefas) {
     Write-Registro 'Verificando o que precisa ser arrumado…'
     $plano = @{ Itens = (New-Object Collections.ArrayList); Atalhos = @(); TempArquivos = 0; TempBytes = [long]0; CacheArquivos = 0; CacheBytes = [long]0
-                SisItens = 0; SisBytes = [long]0; LixeiraItens = 0; LixeiraBytes = [long]0 }
+                SisItens = 0; SisBytes = [long]0; LixeiraItens = 0; LixeiraBytes = [long]0; Extras = [ordered]@{} }
     foreach ($t in $script:NomesTarefas.Keys) {
         if (-not $Tarefas[$t] -or (Test-Cancelado)) { continue }
         Send-Interface @{ Tipo = 'etapa'; Texto = "Verificando: $($script:NomesTarefas[$t])…" }
@@ -268,6 +306,9 @@ function New-Plano($Cfg, $Tarefas) {
                         $plano.CacheArquivos += $x.Removidos; $plano.CacheBytes += $x.Bytes
                     }
                 }
+                { $_ -in $script:TarefasExtras } {
+                    foreach ($x in (Invoke-TarefaExtra $t $Cfg $true)) { Add-ExtraPlano $plano $t $x }
+                }
                 'temporarios' {
                     $x = Invoke-LimpezaPasta $t (Get-TempSegura) ([DateTime]::UtcNow.AddHours(-$Cfg.IdadeTempHoras)) '' $true
                     $plano.TempArquivos = $x.Removidos; $plano.TempBytes = $x.Bytes
@@ -287,8 +328,9 @@ function New-Plano($Cfg, $Tarefas) {
         }
     }
     $by = [long]0; foreach ($i in $plano.Itens) { $by += $i.Bytes }
+    $ex = [long]0; foreach ($v in $plano.Extras.Values) { $ex += $v.Bytes }
     $plano.BytesItens = $by
-    $plano.BytesTotal = [long]($by + $plano.TempBytes + $plano.CacheBytes + $plano.SisBytes + $plano.LixeiraBytes)
+    $plano.BytesTotal = [long]($by + $plano.TempBytes + $plano.CacheBytes + $plano.SisBytes + $plano.LixeiraBytes + $ex)
     $plano.Mantidos = $script:Ctx.Resumo.Mantidos
     $plano.Pulados = $script:Ctx.Resumo.Pulados
     return $plano
@@ -308,6 +350,7 @@ function Show-Plano($Plano, $Cfg) {
     Write-Registro "  Limparia ao todo: $(Format-Tamanho $Plano.BytesTotal)"
     Write-Registro "  Área de trabalho, Downloads, Documentos e projetos: $($Plano.Itens.Count) itens ($(Format-Tamanho $Plano.BytesItens))"
     Write-Registro "  Caches de ferramentas: $($Plano.CacheArquivos) arquivos ($(Format-Tamanho $Plano.CacheBytes))"
+    foreach ($k in $Plano.Extras.Keys) { Write-Registro "  $($script:NomesTarefas[$k]): $($Plano.Extras[$k].Arquivos) arquivos ($(Format-Tamanho $Plano.Extras[$k].Bytes))" }
     Write-Registro "  Temporários: $($Plano.TempArquivos) arquivos ($(Format-Tamanho $Plano.TempBytes))"
     Write-Registro "  Sistema: $($Plano.SisItens) itens ($(Format-Tamanho $Plano.SisBytes))"
     Write-Registro "  Lixeira com mais de $($Cfg.DiasLixeira) dias: $($Plano.LixeiraItens) itens ($(Format-Tamanho $Plano.LixeiraBytes))"
@@ -525,6 +568,12 @@ function Invoke-Plano($Plano, $Cfg, $Tarefas) {
                 $res.Pulados += $x.Pulados
             }
         } catch { Add-Erro "Caches: $($_.Exception.Message)" }
+    }
+    foreach ($t in $script:TarefasExtras) {
+        if (-not $Tarefas[$t] -or (Test-Cancelado)) { continue }
+        Send-Interface @{ Tipo = 'etapa'; Texto = "Limpando: $($script:NomesTarefas[$t])…" }
+        try { foreach ($x in (Invoke-TarefaExtra $t $Cfg $false)) { $res.Pulados += $x.Pulados } }
+        catch { Add-Erro "$($script:NomesTarefas[$t]): $($_.Exception.Message)" }
     }
     if ($Tarefas.temporarios -and -not (Test-Cancelado)) {
         Send-Interface @{ Tipo = 'etapa'; Texto = 'Limpando arquivos temporários…' }

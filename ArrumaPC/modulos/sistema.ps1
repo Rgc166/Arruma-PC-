@@ -96,7 +96,7 @@ function Invoke-AcoesSistema([string[]]$Acoes, $Ids, $Cfg, [bool]$Simular) {
             if ($a -notin $script:AcoesSistema.Keys) { Write-Registro 'Ação desconhecida ignorada.'; continue }
             try {
                 switch ($a) {
-                    'instalar-drivers' { $res[$a] = Install-DriversWU $Ids }
+                    'instalar-drivers' { $res[$a] = Install-DriversWU $Ids $Cfg }
                     'reparo-profundo'  { $res[$a] = Invoke-ReparoProfundo }
                     'atualizar-app'    { $res[$a] = Update-PeloGitHubProtegido $Cfg }
                     default            { $res[$a] = Invoke-AcaoLimpeza $a $Cfg $Simular }

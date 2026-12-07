@@ -51,6 +51,14 @@ $script:XamlEstilos = @'
         <Track.Thumb><Thumb><Thumb.Template><ControlTemplate TargetType="Thumb"><Border CornerRadius="4" Background="#4A64A3"/></ControlTemplate></Thumb.Template></Thumb></Track.Thumb></Track></ControlTemplate></Setter.Value></Setter>
       <Style.Triggers><Trigger Property="Orientation" Value="Horizontal"><Setter Property="Width" Value="Auto"/><Setter Property="Height" Value="8"/><Setter Property="MinHeight" Value="8"/>
         <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ScrollBar"><Track x:Name="PART_Track"><Track.Thumb><Thumb><Thumb.Template><ControlTemplate TargetType="Thumb"><Border CornerRadius="4" Background="#4A64A3"/></ControlTemplate></Thumb.Template></Thumb></Track.Thumb></Track></ControlTemplate></Setter.Value></Setter></Trigger></Style.Triggers></Style>
+    <Style TargetType="ToolTip"><Setter Property="Background" Value="#122145"/><Setter Property="Foreground" Value="White"/><Setter Property="BorderBrush" Value="#2B3F70"/><Setter Property="FontSize" Value="12"/></Style>
+    <Style x:Key="MarcaLista" TargetType="CheckBox"><Setter Property="Cursor" Value="Hand"/><Setter Property="Focusable" Value="False"/>
+      <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="CheckBox">
+        <Border x:Name="q" Width="18" Height="18" CornerRadius="5" Background="#060E22" BorderBrush="#4A64A3" BorderThickness="1.5">
+          <TextBlock x:Name="v" Text="✓" FontSize="12" FontWeight="Bold" Foreground="#0A1530" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed"/></Border>
+        <ControlTemplate.Triggers><Trigger Property="IsChecked" Value="True"><Setter TargetName="q" Property="Background" Value="White"/><Setter TargetName="q" Property="BorderBrush" Value="White"/><Setter TargetName="v" Property="Visibility" Value="Visible"/></Trigger>
+          <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="q" Property="BorderBrush" Value="#7FA2F0"/></Trigger>
+          <Trigger Property="IsEnabled" Value="False"><Setter TargetName="q" Property="Opacity" Value="0.4"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter></Style>
     <Style x:Key="Chave" TargetType="CheckBox">
       <Setter Property="Cursor" Value="Hand"/><Setter Property="Foreground" Value="{StaticResource Texto}"/><Setter Property="Background" Value="{StaticResource Cartao}"/><Setter Property="BorderBrush" Value="{StaticResource Borda}"/>
       <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="CheckBox">
@@ -137,7 +145,7 @@ function Show-Interface([bool]$AppsAdmin = $false, [string[]]$Preselecao = @()) 
     $cartoes = (Get-XamlCartao 'areaDeTrabalho' '🖥' 'Área de Trabalho' 'Limpa, recria atalhos e alinha.' $true) +
         (Get-XamlCartao 'downloadsEDocumentos' '📁' 'Downloads e Documentos' "Arquivos sem uso há $($cfg.Dias) dias." $false) +
         (Get-XamlCartao 'projetosAntigos' '🧩' 'Projetos antigos' "Projetos sem uso há $($cfg.DiasProjetos) dias." $false) +
-        (Get-XamlCartao 'cachesFerramentas' '📦' 'Caches de ferramentas' 'Adobe, Gradle e Blender.' $false) +
+        (Get-XamlCartaoCaches) +
         (Get-XamlCartao 'temporarios' '🧹' 'Temporários' 'Temp do usuário e do Windows.' $true) +
         (Get-XamlCartao 'prefetch' '⚡' 'Prefetch' 'A próxima abertura fica mais lenta.' $true) +
         (Get-XamlCartao 'esvaziarLixeira' '🗑' 'Esvaziar Lixeira' "Só itens com mais de $($cfg.DiasLixeira) dias." $false)
@@ -179,6 +187,9 @@ $(Get-XamlAlca 'alcaE' 'Limpeza Intensa' '‹' '17,0,0,17' '#3A1A2E' '0' 'Mostra
         <TextBlock FontSize="12.5" Foreground="{StaticResource Suave}" Text="$(& $esc "$env:COMPUTERNAME  •  $env:USERNAME")"/></StackPanel>
       <Button x:Name="ajustes" Style="{StaticResource BotaoFraco}" Width="34" Height="34" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,42,0" ToolTip="Configurações" AutomationProperties.Name="Configurações">
         <Button.Template><ControlTemplate TargetType="Button"><Border x:Name="b" CornerRadius="17" Background="Transparent"><TextBlock Text="⚙" FontFamily="Segoe UI Symbol" FontSize="18" Foreground="#B4C3E2" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+          <ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="Background" Value="#2B3F70"/></Trigger><Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="b" Property="Background" Value="#2B3F70"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Button.Template></Button>
+      <Button x:Name="ajuda" Style="{StaticResource BotaoFraco}" Width="34" Height="34" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,80,0" ToolTip="Guia rápido: como usar" AutomationProperties.Name="Guia rápido">
+        <Button.Template><ControlTemplate TargetType="Button"><Border x:Name="b" CornerRadius="17" Background="Transparent"><TextBlock Text="?" FontFamily="Segoe UI" FontWeight="Bold" FontSize="17" Foreground="#B4C3E2" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
           <ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="Background" Value="#2B3F70"/></Trigger><Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="b" Property="Background" Value="#2B3F70"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Button.Template></Button>
       <Button x:Name="fechar" Style="{StaticResource BotaoX}" ToolTip="Fechar (Esc). Se algo estiver rodando, continua em segundo plano."/>
     </Grid>
@@ -245,9 +256,24 @@ $(Get-XamlAlca 'alca' 'Apps' '›' '0,17,17,0' '#122145' '4' 'Mostrar ou esconde
            <Border Background="{StaticResource Cartao}" CornerRadius="9" Padding="11,6" Margin="0,0,0,3"><StackPanel><TextBlock Text="{Binding Nome}" FontSize="12.5" FontWeight="SemiBold" Foreground="White" TextTrimming="CharacterEllipsis"/><TextBlock Text="{Binding Detalhe}" FontSize="11" Foreground="{StaticResource Suave}" TextTrimming="CharacterEllipsis"/></StackPanel></Border></DataTemplate></ListBox.ItemTemplate></ListBox>
          <StackPanel Grid.Row="2" Margin="0,8"><WrapPanel x:Name="sitesGpu"/><TextBlock x:Name="dicaDrivers" FontSize="11.5" Foreground="{StaticResource Suave}" TextWrapping="Wrap" Text="Para a placa de vídeo, o site do fabricante costuma ter versões mais novas que o Windows Update."/></StackPanel>
          <ListBox x:Name="listaDrv" Grid.Row="3" Background="Transparent" BorderThickness="0" ItemContainerStyle="{StaticResource ItemLimpo}" ScrollViewer.HorizontalScrollBarVisibility="Disabled"><ListBox.ItemTemplate><DataTemplate>
-           <CheckBox Style="{StaticResource Marca}" IsChecked="{Binding Marcado, Mode=TwoWay}" ToolTip="{Binding Dica}" Margin="0,0,0,3"><StackPanel><TextBlock Text="{Binding Nome}" FontSize="12.5" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/><TextBlock Text="{Binding Detalhe}" FontSize="11" Foreground="{StaticResource Suave}" TextTrimming="CharacterEllipsis"/></StackPanel></CheckBox></DataTemplate></ListBox.ItemTemplate></ListBox>
+           <CheckBox Style="{StaticResource Marca}" IsChecked="{Binding Marcado, Mode=TwoWay}" IsEnabled="{Binding Pode}" ToolTipService.ShowOnDisabled="True" ToolTip="{Binding Dica}" Margin="0,0,0,3"><StackPanel><TextBlock Text="{Binding Nome}" FontSize="12.5" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/><TextBlock Text="{Binding Detalhe}" FontSize="11" Foreground="{StaticResource Suave}" TextTrimming="CharacterEllipsis"/></StackPanel></CheckBox></DataTemplate></ListBox.ItemTemplate></ListBox>
          <StackPanel Grid.Row="4" Margin="0,8"><TextBlock x:Name="statusDrv" FontSize="12.5" Foreground="{StaticResource Suave}" TextWrapping="Wrap" Margin="0,0,0,6" Text=" "/><ProgressBar x:Name="barraDrv"/></StackPanel>
          <UniformGrid Grid.Row="5" Rows="1" Margin="-5,4,-5,0"><Button x:Name="buscarDrv" Margin="5,0" Style="{StaticResource BotaoFraco}" Content="Procurar atualizações"/><Button x:Name="instalarDrv" Margin="5,0" Style="{StaticResource Botao}" Content="Instalar" IsEnabled="False"/></UniformGrid>
+       </Grid></Border></Border>
+   <Border x:Name="painelCaches" Grid.ColumnSpan="9" Background="#D9040A1A" CornerRadius="17" Visibility="Collapsed">
+     <Border Background="{StaticResource Fundo}" BorderBrush="{StaticResource Borda}" BorderThickness="1" CornerRadius="16" Width="470" VerticalAlignment="Center" Padding="22,14,22,18">
+       <StackPanel><Grid Height="44"><TextBlock Text="Quais caches limpar?" FontSize="20" FontWeight="Bold" Foreground="White" VerticalAlignment="Center"/><Button x:Name="fecharCaches" Style="{StaticResource BotaoX}" ToolTip="Fechar (Esc)"/></Grid>
+         <TextBlock Text="Tudo aqui é apagado de vez, e os próprios programas recriam. O que estiver aberto é pulado." FontSize="12" Foreground="{StaticResource Suave}" TextWrapping="Wrap" Margin="0,0,0,10"/>
+         $(Get-XamlSubCache 'cachesFerramentas' 'Adobe e Gradle' 'Cache de mídia do Adobe e do Gradle (Android Studio).')
+         $(Get-XamlSubCache 'cachesBlender' 'Blender' 'Cache e código compilado dos add-ons.')
+         $(Get-XamlSubCache 'lixoUnreal' 'Unreal: lixo dos projetos' 'Logs, autosaves e caches. O projeto fica.')
+         $(Get-XamlSubCache 'cacheUnreal' 'Unreal: cache de shaders' 'Libera muito espaço, mas reabrir o projeto fica lento.')
+         <Button x:Name="prontoCaches" Style="{StaticResource Botao}" Margin="0,8,0,0" Content="Pronto"/></StackPanel></Border></Border>
+   <Border x:Name="painelAjuda" Grid.ColumnSpan="9" Background="#D9040A1A" CornerRadius="17" Visibility="Collapsed">
+     <Border Background="{StaticResource Fundo}" BorderBrush="{StaticResource Borda}" BorderThickness="1" CornerRadius="16" Width="600" Margin="0,24" Padding="22,14">
+       <Grid><Grid.RowDefinitions><RowDefinition Height="44"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+         <TextBlock Text="Guia rápido" FontSize="20" FontWeight="Bold" Foreground="White" VerticalAlignment="Center"/><Button x:Name="fecharAjuda" Style="{StaticResource BotaoX}" ToolTip="Fechar (Esc)"/>
+         <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"><StackPanel x:Name="conteudoAjuda" Margin="0,4,10,8"/></ScrollViewer>
        </Grid></Border></Border>
    $($script:XamlSobre)
   </Grid></Border>
@@ -259,13 +285,14 @@ $(Get-XamlAlca 'alca' 'Apps' '›' '0,17,17,0' '#122145' '4' 'Mostrar ou esconde
             Admin = $AppsAdmin; Preselecao = @($Preselecao); Escolhidos = @(); Navs = @(); Drv = @(); Painel = $script:LarguraPainel }
     foreach ($n in @('raiz', 'alcaE', 'clipE', 'painelIntensa', 'cabecalhoInt', 'navegadores', 'limparNav', 'abrirProjetos', 'colLimpeza', 'painelLimpeza', 'cabecalho', 'fechar', 'ajustes', 'cartoes', 'seloTexto', 'etapa', 'contador', 'barra', 'log',
             'simular', 'arrumar', 'manutencao', 'versao', 'drivers', 'reparar', 'atualizar', 'clipD', 'painelApps', 'cabecalhoApps', 'tituloApps', 'totalApps', 'fecharApps', 'busca', 'buscaDica', 'ordenar', 'atualizarApps',
-            'listaApps', 'statusApps', 'barraApps', 'desinstalar', 'alca', 'painelDrivers', 'fecharDrivers', 'listaHw', 'sitesGpu', 'listaDrv', 'statusDrv', 'barraDrv', 'buscarDrv', 'instalarDrv') + $script:NomesSobre) { $u[$n] = $w.FindName($n) }
+            'listaApps', 'statusApps', 'barraApps', 'desinstalar', 'alca', 'painelDrivers', 'fecharDrivers', 'listaHw', 'sitesGpu', 'listaDrv', 'statusDrv', 'barraDrv', 'buscarDrv', 'instalarDrv', 'ajuda', 'painelAjuda', 'fecharAjuda', 'conteudoAjuda', 'painelCaches', 'fecharCaches', 'prontoCaches', 'escolherCaches', 'descCaches') + $script:NomesSobre) { $u[$n] = $w.FindName($n) }
     $script:UI = $u
     $u.Ocupado = { [bool]$script:UI.Trab -or ($script:UI.TrabApps -and $script:UI.TrabApps.Etapa -eq 'apps-desinstalar') }
     Initialize-Bandeja
     Initialize-Sobre
     $u.log.ItemsSource = $u.Linhas
-    foreach ($t in $script:NomesTarefas.Keys) { $w.FindName("chk_$t").IsChecked = [bool]$cfg.TarefasAuto[$t] }
+    foreach ($t in $script:NomesTarefas.Keys) { $c = $w.FindName("chk_$t"); if ($c) { $c.IsChecked = [bool]$cfg.TarefasAuto[$t] } }
+    Initialize-CartaoCaches $cfg
     $u.versao.Text = "versão $(Get-VersaoLocal)"
     if (Test-Admin) { $u.seloTexto.Text = 'rodando como admin ✔' }
     elseif ($null -ne (Get-TarefaAgendada $script:TarefaReal)) { $u.seloTexto.Text = 'instalada ✔' }
@@ -302,6 +329,12 @@ $(Get-XamlAlca 'alca' 'Apps' '›' '0,17,17,0' '#122145' '4' 'Mostrar ou esconde
     $u.fechar.Add_Click({ Request-Fechar })
     $u.fecharApps.Add_Click({ Request-Fechar })
     $u.ajustes.Add_Click({ Open-Ajustes })
+    $u.ajuda.Add_Click({ Show-GuiaRapido })
+    $u.escolherCaches.Add_Click({ $script:UI.painelCaches.Visibility = 'Visible' })
+    $u.fecharCaches.Add_Click({ $script:UI.painelCaches.Visibility = 'Collapsed' })
+    $u.prontoCaches.Add_Click({ $script:UI.painelCaches.Visibility = 'Collapsed' })
+    foreach ($k in $script:SubCaches.Keys) { $w.FindName("sub_$k").Add_Click({ Update-CartaoCaches }) }
+    $u.fecharAjuda.Add_Click({ $script:UI.painelAjuda.Visibility = 'Collapsed' })
     $u.simular.Add_Click({ Start-Etapa 'simular' $null })
     $u.arrumar.Add_Click({
             if ($script:UI.Trab) { $script:UI.Trab.Sinal.Cancelar = $true; $script:UI.arrumar.IsEnabled = $false; $script:UI.etapa.Text = 'Cancelando…' }
@@ -587,7 +620,7 @@ function Request-Navegadores {
 # ---------- manutenção ----------
 function Request-Drivers {
     $u = $script:UI
-    $sel = @($u.Drv | Where-Object { $_.Marcado })
+    $sel = @($u.Drv | Where-Object { $_.Marcado -and $_.Pode })
     if (-not $sel.Count) { return }
     $u.DrvIds = [string[]]@($sel | ForEach-Object { $_.Id })
     Show-Pergunta 'drivers' "Instalar $($sel.Count) driver(s)?" '' ((@($sel | ForEach-Object { "• $($_.Nome)" }) + '' + 'A tela pode piscar e a rede pode cair por alguns segundos. Alguns drivers pedem para reiniciar o PC.') -join "`n") 'Instalar' '' { Start-Extra 'drivers-instalar' $script:UI.DrvIds 'Instalando drivers…' }
@@ -675,7 +708,9 @@ function Start-Etapa([string]$Etapa, $Plano) {
     if (& $u.Ocupado) { return }
     if ($Etapa -ne 'executar') {
         $u.Tarefas = @{}
-        foreach ($t in $script:NomesTarefas.Keys) { $u.Tarefas[$t] = [bool]$u.W.FindName("chk_$t").IsChecked }
+        foreach ($t in $script:NomesTarefas.Keys) { $c = $u.W.FindName("chk_$t"); if ($c) { $u.Tarefas[$t] = [bool]$c.IsChecked } }
+        $ligado = [bool]$u.W.FindName('chk_cachesFerramentas').IsChecked
+        foreach ($k in $script:SubCaches.Keys) { $u.Tarefas[$k] = ($ligado -and [bool]$u.Caches[$k]) }
         if (@($u.Tarefas.Values | Where-Object { $_ }).Count -eq 0) { $u.etapa.Text = 'Ligue pelo menos uma tarefa.'; return }
         $u.Linhas.Clear()
     }
@@ -739,6 +774,7 @@ function Show-Confirmacao($Plano) {
     $u.Plano = $Plano
     $l = @()
     if ($u.Tarefas.cachesFerramentas) { $l += "Caches apagados de vez: $($Plano.CacheArquivos) arquivos ($(Format-Tamanho $Plano.CacheBytes))." }
+    foreach ($k in $Plano.Extras.Keys) { $l += "$($script:NomesTarefas[$k]) (apagado de vez): $($Plano.Extras[$k].Arquivos) arquivos ($(Format-Tamanho $Plano.Extras[$k].Bytes))." }
     if ($u.Tarefas.temporarios) { $l += "Temporários apagados de vez: $($Plano.TempArquivos) arquivos ($(Format-Tamanho $Plano.TempBytes))." }
     if ($Plano.SisItens) { $l += "Parte do sistema: $($Plano.SisItens) itens ($(Format-Tamanho $Plano.SisBytes))." }
     if ($u.Tarefas.esvaziarLixeira) { $l += "Lixeira: $($Plano.LixeiraItens) itens antigos apagados de vez ($(Format-Tamanho $Plano.LixeiraBytes))." }
@@ -818,4 +854,92 @@ function Show-Auto {
     $rel.Start()
     Invoke-Janela $w
     $rel.Stop()
+}
+
+# ---------- guia rápido (botão ?) ----------
+function Get-SecoesGuia($Cfg) {
+    # Título, texto e imagem (pasta ajuda\). Texto em português simples, para quem nunca usou.
+    $tecla = $Cfg.TeclaDeAtalho
+    return @(
+        @{ T = '1. Como arrumar um PC'; I = '01-arrumar'
+           X = "Ligue as opções que quiser nos cartões (o interruptor fica branco) e clique em Arrumar agora.`nNo cartão Caches, o botão Escolher define quais programas entram (Adobe, Gradle, Blender, Unreal).`nAntes de começar, o Arruma PC mostra um resumo do que vai limpar e pergunta se pode continuar." }
+        @{ T = '2. Simular: veja antes, sem apagar nada'; I = '02-simular'
+           X = "O botão Simular faz a lista de tudo o que seria limpo, sem mexer em nada. A lista aparece no quadro de baixo.`nNa primeira vez num PC, use sempre o Simular antes." }
+        @{ T = '3. Vai para a Lixeira ou apaga de vez?'; I = '03-lixeira'
+           X = "Área de Trabalho, Downloads, Documentos e projetos antigos vão para a Lixeira: dá para recuperar.`nCaches, temporários, Blender, Unreal e a Limpeza Intensa apagam de vez (os próprios programas recriam esses arquivos)." }
+        @{ T = '4. Limpeza Intensa e Projetos no disco'; I = '04-intensa'
+           X = "A aba vermelha da esquerda limpa as contas dos navegadores e procura projetos em todos os discos.`nTudo ali é definitivo, e sempre pergunta ""Você tem certeza?"" antes. Na busca de projetos, a lista aparece enquanto procura, e o botão de pasta abre o projeto no Explorer." }
+        @{ T = '5. Atalho do teclado e Configurações'; I = '05-configuracoes'
+           X = "$tecla abre o Arruma PC (ele só abre: nunca limpa sozinho).`nA engrenagem ⚙ abre as Configurações: prazos, atalhos da área de trabalho, wallpaper e o próprio atalho do teclado." }
+        @{ T = '6. Deu problema?'; I = ''
+           X = "• ""Tarefa do sistema: não instalada"": rode o Instalar.bat como administrador.`n• Algum item foi ""pulado"": o arquivo estava aberto. Feche o programa e tente de novo.`n• ""Não consegui falar com o GitHub"": a rede da escola pode bloquear. Use Atualizar app com um arquivo .zip.`n• Sumiu algo da área de trabalho? Olhe a Lixeira.`n• Unreal ou Blender não foram limpos? Eles precisam estar fechados.`n• O registro completo de cada arrumação fica na pasta logs do Arruma PC." }
+    )
+}
+
+function Show-GuiaRapido {
+    $u = $script:UI
+    if (-not $u.conteudoAjuda.Children.Count) {
+        foreach ($s in (Get-SecoesGuia $u.Cfg)) {
+            $t = New-Object Windows.Controls.TextBlock
+            $t.Text = $s.T; $t.FontSize = 15; $t.FontWeight = 'SemiBold'; $t.Foreground = [Windows.Media.Brushes]::White; $t.Margin = '0,6,0,3'
+            [void]$u.conteudoAjuda.Children.Add($t)
+            $x = New-Object Windows.Controls.TextBlock
+            $x.Text = $s.X; $x.FontSize = 12.5; $x.TextWrapping = 'Wrap'; $x.LineHeight = 19; $x.Foreground = $u.W.FindResource('Suave'); $x.Margin = '0,0,0,6'
+            [void]$u.conteudoAjuda.Children.Add($x)
+            # Imagem é opcional: sem o arquivo, a seção fica só com o texto
+            $arq = $(if ($s.I) { Join-Path $script:PastaScript "ajuda\$($s.I).png" } else { '' })
+            if ($arq -and [IO.File]::Exists($arq)) {
+                try {
+                    $bi = New-Object Windows.Media.Imaging.BitmapImage
+                    $bi.BeginInit(); $bi.UriSource = New-Object Uri($arq); $bi.CacheOption = 'OnLoad'; $bi.EndInit()
+                    $img = New-Object Windows.Controls.Image
+                    $img.Source = $bi; $img.Stretch = 'Uniform'; $img.MaxHeight = 230; $img.HorizontalAlignment = 'Left'
+                    $b = New-Object Windows.Controls.Border
+                    $b.Child = $img; $b.BorderBrush = $u.W.FindResource('Borda'); $b.BorderThickness = 1; $b.CornerRadius = 10; $b.Padding = 4; $b.Margin = '0,2,0,12'; $b.HorizontalAlignment = 'Left'
+                    [void]$u.conteudoAjuda.Children.Add($b)
+                } catch { }
+            }
+        }
+    }
+    $u.painelAjuda.Visibility = 'Visible'
+}
+
+# ---------- cartão único dos caches (Adobe, Gradle, Blender e Unreal) ----------
+# Por dentro continuam sendo tarefas separadas (log, resumo, /auto). Na tela, um cartão só + "Escolher".
+$script:SubCaches = [ordered]@{ cachesFerramentas = 'Adobe e Gradle'; cachesBlender = 'Blender'; lixoUnreal = 'Unreal'; cacheUnreal = 'shaders da Unreal' }
+$script:SubCachesPadrao = @{ cachesFerramentas = $true; cachesBlender = $true; lixoUnreal = $true; cacheUnreal = $false }
+
+function Get-XamlCartaoCaches {
+    return @"
+<CheckBox x:Name="chk_cachesFerramentas" Style="{StaticResource Chave}" Margin="0,0,6,6"><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="28"/><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+  <TextBlock Text="📦" FontSize="17" VerticalAlignment="Center" Foreground="{StaticResource Destaque}" FontFamily="Segoe UI Emoji"/>
+  <StackPanel Grid.Column="1"><TextBlock Text="Caches" FontSize="13" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+  <TextBlock x:Name="descCaches" FontSize="11" Foreground="{StaticResource Suave}" TextTrimming="CharacterEllipsis"/></StackPanel>
+  <Button x:Name="escolherCaches" Grid.Column="2" Style="{StaticResource BotaoFraco}" Height="24" FontSize="11" Margin="6,0,0,0" Padding="0" Content="Escolher" ToolTip="Escolher quais caches limpar"/></Grid></CheckBox>
+"@
+}
+function Get-XamlSubCache([string]$Id, [string]$Titulo, [string]$Descricao) {
+    return @"
+<CheckBox x:Name="sub_$Id" Style="{StaticResource Chave}" Margin="0,0,0,6"><StackPanel><TextBlock Text="$Titulo" FontSize="13" FontWeight="SemiBold"/>
+  <TextBlock Text="$Descricao" FontSize="11" Foreground="{StaticResource Suave}" TextWrapping="Wrap"/></StackPanel></CheckBox>
+"@
+}
+function Initialize-CartaoCaches($Cfg) {
+    # Se o config liga algum cache no /auto, a escolha começa igual ao config; senão, o padrão (shaders da Unreal desligado)
+    $u = $script:UI
+    $algum = @($script:SubCaches.Keys | Where-Object { $Cfg.TarefasAuto[$_] }).Count -gt 0
+    $u.Caches = @{}
+    foreach ($k in $script:SubCaches.Keys) {
+        $u.Caches[$k] = $(if ($algum) { [bool]$Cfg.TarefasAuto[$k] } else { $script:SubCachesPadrao[$k] })
+        $u.W.FindName("sub_$k").IsChecked = $u.Caches[$k]
+    }
+    $u.W.FindName('chk_cachesFerramentas').IsChecked = $algum
+    Update-CartaoCaches
+}
+function Update-CartaoCaches {
+    $u = $script:UI
+    foreach ($k in $script:SubCaches.Keys) { $u.Caches[$k] = [bool]$u.W.FindName("sub_$k").IsChecked }
+    $nomes = @($script:SubCaches.Keys | Where-Object { $u.Caches[$_] } | ForEach-Object { $script:SubCaches[$_] })
+    $u.descCaches.Text = $(if (-not $nomes.Count) { 'Nenhum escolhido.' } elseif ($nomes.Count -eq 1) { "$($nomes[0])." } else { (($nomes[0..($nomes.Count - 2)]) -join ', ') + " e $($nomes[-1])." })
+    $u.descCaches.ToolTip = $u.descCaches.Text
 }

@@ -2,7 +2,7 @@
   "_leia": "Depois de editar, rode o Instalar.bat de novo em cada PC. Barras invertidas sempre duplas. Apelidos: {Downloads} {Documentos} {AreaDeTrabalho} {Imagens} {Videos} e variáveis como %USERPROFILE%.",
 
   "pastaInstalacao": "C:\\Users\\Public\\ArrumaPC",
-  "teclaDeAtalho": "Ctrl+Alt+F6",
+  "teclaDeAtalho": "Ctrl+Alt+L",
   "github": "Rgc166/Arruma-PC-",
   "atualizacaoAutomatica": true,
 
@@ -18,6 +18,9 @@
     "downloadsEDocumentos": true,
     "projetosAntigos": true,
     "cachesFerramentas": false,
+    "cachesBlender": false,
+    "lixoUnreal": false,
+    "cacheUnreal": false,
     "temporarios": true,
     "prefetch": true,
     "esvaziarLixeira": false
@@ -64,14 +67,13 @@
 
   "cachesFerramentas": [
     "%APPDATA%\\Adobe\\Common\\Media Cache*",
-    "%USERPROFILE%\\.gradle\\caches",
-    "%LOCALAPPDATA%\\Blender Foundation\\Blender\\Cache"
+    "%USERPROFILE%\\.gradle\\caches"
   ],
 
   "tiposProjeto": [
     { "nome": "Unity", "cor": "#4FC3F7", "deteccao": "pasta", "pastas": ["Assets", "ProjectSettings"], "processos": ["Unity", "Unity Hub"] },
     { "nome": "Android Studio", "cor": "#81C784", "deteccao": "pasta", "pastas": ["app"], "qualquerArquivo": ["settings.gradle", "settings.gradle.kts"], "processos": ["studio64", "adb", "emulator", "qemu-system-*", "java:gradle"] },
-    { "nome": "Unreal", "cor": "#B0BEC5", "deteccao": "pasta", "qualquerArquivo": ["*.uproject"], "processos": ["UnrealEditor", "UE4Editor"] },
+    { "nome": "Unreal", "cor": "#B0BEC5", "deteccao": "pasta", "qualquerArquivo": ["*.uproject"], "processos": ["UnrealEditor", "UE4Editor", "ShaderCompileWorker", "zenserver"] },
     { "nome": "Godot", "cor": "#64B5F6", "deteccao": "pasta", "qualquerArquivo": ["project.godot"], "processos": ["Godot*"] },
     { "nome": "Adobe (pasta)", "cor": "#BA9BFF", "deteccao": "pasta", "qualquerArquivo": ["*.prproj", "*.aep"], "qualquerPasta": ["Adobe Premiere Pro*", "Adobe After Effects*"], "processos": ["Adobe Premiere Pro", "AfterFX", "Adobe Media Encoder"] },
     { "nome": "Visual Studio", "cor": "#CE93D8", "deteccao": "pasta", "qualquerArquivo": ["*.sln", "*.slnx", "*.csproj", "*.vcxproj"], "processos": ["devenv"] },
@@ -81,6 +83,12 @@
     { "nome": "Figma", "cor": "#F48FB1", "deteccao": "arquivo", "arquivos": ["*.fig"], "processos": ["Figma"] },
     { "nome": "Outros (só protege)", "cor": "#90A4AE", "deteccao": "pasta", "apagavel": false, "qualquerArquivo": ["package.json", "pyproject.toml", "requirements.txt", "CMakeLists.txt", "pubspec.yaml", "pom.xml", "build.gradle", "build.gradle.kts", "*.code-workspace"] },
     { "nome": "Pasta de editor (só protege)", "cor": "#90A4AE", "deteccao": "pasta", "apagavel": false, "qualquerPasta": [".hg", ".svn", ".idea", ".vs", ".vscode"] }
+  ],
+
+  "cachesBlender": [],
+
+  "driversBloqueados": [
+    { "nome": "*Wacom*", "motivo": "As mesas CTL-471 e CTL-472 só funcionam juntas no driver 6.4.3-1." }
   ],
 
   "temporarios": { "idadeMinimaHoras": 1 },

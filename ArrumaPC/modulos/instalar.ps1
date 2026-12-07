@@ -1,7 +1,11 @@
 ﻿# =====================================================================
 #  INSTALAR / DESINSTALAR (precisam de admin)
 # =====================================================================
-$script:ArquivosUso = @('ArrumaPC.bat', 'ArrumaPC.ps1', 'Atualizador.ps1', 'config.json', 'version.json', 'README.md') + @($script:Modulos | ForEach-Object { "modulos\$_.ps1" })
+# Imagens do guia rápido (botão ?): só nomes simples .png dentro de ajuda\
+$script:ArquivosAjuda = @(if ([IO.Directory]::Exists((Join-Path $script:PastaScript 'ajuda'))) {
+        [IO.Directory]::GetFiles((Join-Path $script:PastaScript 'ajuda'), '*.png') | ForEach-Object { 'ajuda\' + [IO.Path]::GetFileName($_) } | Where-Object { $_ -match '^ajuda\\[A-Za-z0-9_-]{1,40}\.png$' }
+    })
+$script:ArquivosUso = @('ArrumaPC.bat', 'ArrumaPC.ps1', 'Atualizador.ps1', 'config.json', 'version.json', 'README.md') + @($script:Modulos | ForEach-Object { "modulos\$_.ps1" }) + $script:ArquivosAjuda
 $script:ArquivosTodos = $script:ArquivosUso + @('Instalar.bat', 'Desinstalar.bat')
 $script:LnkMenu = Join-Path ([Environment]::GetFolderPath('CommonPrograms')) 'Arruma PC.lnk'
 
@@ -93,6 +97,7 @@ function Install-ArrumaPC {
     [void][IO.Directory]::CreateDirectory($prot)
     if ($script:PastaScript -ine $prot) {
         [void][IO.Directory]::CreateDirectory((Join-Path $prot 'modulos'))
+        [void][IO.Directory]::CreateDirectory((Join-Path $prot 'ajuda'))
         foreach ($f in $script:ArquivosTodos) { Copy-Item -LiteralPath (Join-Path $script:PastaScript $f) -Destination (Join-Path $prot $f) -Force }
     }
     # Configurações do pendrive só entram em PC que ainda não tem as suas
@@ -109,6 +114,9 @@ function Install-ArrumaPC {
     $md = Join-Path $dest 'modulos'
     if ([IO.Directory]::Exists($md)) { Invoke-Icacls @($md, '/setowner', '*S-1-5-32-544', '/Q'); Invoke-Icacls @($md, '/reset', '/Q') }
     [void][IO.Directory]::CreateDirectory($md)
+    $ma = Join-Path $dest 'ajuda'
+    if ([IO.Directory]::Exists($ma)) { Invoke-Icacls @($ma, '/setowner', '*S-1-5-32-544', '/Q'); Invoke-Icacls @($ma, '/reset', '/Q') }
+    [void][IO.Directory]::CreateDirectory($ma)
     foreach ($f in $script:ArquivosUso) {
         $a = Join-Path $dest $f
         if ([IO.File]::Exists($a)) { [IO.File]::SetAttributes($a, 'Normal'); [IO.File]::Delete($a) }
@@ -175,7 +183,7 @@ function Uninstall-ArrumaPC {
             $a = Join-Path $p $f
             if ([IO.File]::Exists($a)) { try { [IO.File]::Delete($a) } catch { Write-Host "  [!] Não consegui apagar $a" } }
         }
-        foreach ($sub in 'logs', 'estado', 'modulos', 'backup', 'wallpapers') {
+        foreach ($sub in 'logs', 'estado', 'modulos', 'ajuda', 'backup', 'wallpapers') {
             $e = [ArrumaPC.Nativo]::Ver((Join-Path $p $sub))
             if ($e -and -not $e.EhLink) { [void][ArrumaPC.Nativo]::Apagar($e, $p, [DateTime]::MaxValue, (New-Object ArrumaPC.Limpeza), $false) }
         }

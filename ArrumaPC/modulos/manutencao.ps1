@@ -44,8 +44,17 @@ function Search-DriversWU {
     return @{ Sessao = $s; Achados = @($r.Updates) }
 }
 
-function Get-DriversWU {
+function Get-MotivoDriverBloqueado($Update, $Cfg) {
+    # '' = pode instalar; senão o motivo. Confere o título e os dados do fabricante (config: driversBloqueados).
+    if ($null -eq $Cfg -or -not @($Cfg.DriversBloqueados).Count) { return '' }
+    $textos = @([string]$Update.Title, [string]$Update.DriverManufacturer, [string]$Update.DriverModel, [string]$Update.DriverProvider) | Where-Object { $_ }
+    foreach ($b in $Cfg.DriversBloqueados) { foreach ($t in $textos) { if ($b.Rx.IsMatch($t)) { return $b.Motivo } } }
+    return ''
+}
+
+function Get-DriversWU($Cfg = $null) {
     $l = New-Object 'Collections.Generic.List[ArrumaPC.App]'
+    $presos = New-Object 'Collections.Generic.List[ArrumaPC.App]'
     foreach ($u in (Search-DriversWU).Achados) {
         $a = New-Object ArrumaPC.App
         $a.Id = [string]$u.Identity.UpdateID; $a.Nome = [string]$u.Title; $a.Pode = $true; $a.Inicial = '↑'
@@ -54,18 +63,29 @@ function Get-DriversWU {
         $a.Bytes = [long]$u.MaxDownloadSize
         $a.TamanhoTexto = $(if ($a.Bytes) { Format-Tamanho $a.Bytes } else { '' })
         $a.Dica = 'Marque para instalar pelo Windows Update.'
+        $motivo = Get-MotivoDriverBloqueado $u $Cfg
+        if ($motivo) {
+            # Aparece na lista, mas não dá para marcar: assim ninguém estranha "sumiu um driver"
+            $a.Pode = $false; $a.Inicial = '🔒'; $a.TamanhoTexto = ''
+            $a.Detalhe = "Bloqueado de propósito: $motivo"
+            $a.Dica = "Este driver não será atualizado. $motivo (lista driversBloqueados no config.json)"
+            $presos.Add($a); continue
+        }
         $l.Add($a)
     }
+    $l.AddRange($presos)
     return , $l
 }
 
-function Install-DriversWU($Ids) {
+function Install-DriversWU($Ids, $Cfg = $null) {
     # Roda como admin/SYSTEM. Só instala o que o PRÓPRIO Windows Update oferecer com esses IDs.
     $t = New-TotalSistema
     if (-not @($Ids).Count) { $t.texto = 'nenhum driver escolhido'; return $t }
     Send-Progresso 'Consultando o Windows Update…'
     $w = Search-DriversWU
     $lista = @($w.Achados | Where-Object { [string]$_.Identity.UpdateID -in @($Ids) })
+    # Conferência de novo aqui (processo de admin): driver bloqueado nunca é instalado, mesmo se pedirem
+    $lista = @($lista | Where-Object { $m = Get-MotivoDriverBloqueado $_ $Cfg; if ($m) { Write-Registro "Driver bloqueado, não instalado: $($_.Title) ($m)" }; -not $m })
     $reiniciar = $false; $n = 0
     foreach ($u in $lista) {
         $n++

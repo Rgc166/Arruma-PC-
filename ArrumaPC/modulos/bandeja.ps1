@@ -33,6 +33,8 @@ function Request-Fechar {
     $u = $script:UI
     if ($u.sobre -and $u.sobre.Visibility -eq 'Visible') { Close-Sobre; return }       # Esc numa pergunta = cancelar
     if ($u.painelDrivers -and $u.painelDrivers.Visibility -eq 'Visible' -and -not (& $u.Ocupado)) { $u.painelDrivers.Visibility = 'Collapsed'; return }
+    if ($u.painelAjuda -and $u.painelAjuda.Visibility -eq 'Visible') { $u.painelAjuda.Visibility = 'Collapsed'; return }
+    if ($u.painelCaches -and $u.painelCaches.Visibility -eq 'Visible') { $u.painelCaches.Visibility = 'Collapsed'; return }
     if (& $u.Ocupado) { Hide-NaBandeja } else { $u.W.Close() }
 }
 
@@ -89,15 +91,13 @@ function Invoke-Janela($Janela) {
 }
 
 # ---------- perguntas e avisos por cima da janela ----------
-$script:NomesSobre = @('sobre', 'sobreTitulo', 'sobreNumero', 'sobreTexto', 'sobreNao', 'sobreMeio', 'sobreSim', 'sobreDigite', 'sobreDica', 'sobreCaixa')
+$script:NomesSobre = @('sobre', 'sobreTitulo', 'sobreNumero', 'sobreTexto', 'sobreNao', 'sobreMeio', 'sobreSim', 'sobreCaixa')
 $script:XamlSobre = @'
    <Border x:Name="sobre" Grid.ColumnSpan="9" Background="#D9040A1A" CornerRadius="17" Visibility="Collapsed">
      <Border x:Name="sobreCaixa" Background="{StaticResource Cartao}" BorderBrush="{StaticResource Destaque}" BorderThickness="1" CornerRadius="16" Width="470" MaxHeight="620" VerticalAlignment="Center" Padding="26,22">
        <StackPanel><TextBlock x:Name="sobreTitulo" FontSize="18" FontWeight="Bold" Foreground="{StaticResource Texto}" TextWrapping="Wrap"/>
          <TextBlock x:Name="sobreNumero" FontSize="34" FontWeight="Bold" Foreground="{StaticResource Destaque}" Margin="0,6,0,0"/>
          <ScrollViewer MaxHeight="330" VerticalScrollBarVisibility="Auto" Margin="0,8,0,16"><TextBlock x:Name="sobreTexto" FontSize="13" Foreground="{StaticResource Suave}" TextWrapping="Wrap" LineHeight="20"/></ScrollViewer>
-         <StackPanel x:Name="sobreDica" Margin="0,0,0,14"><TextBlock x:Name="sobreDicaTexto" Text="Para confirmar, digite LIMPAR" Foreground="#FF9DAE" FontSize="13" Margin="0,0,0,6"/>
-           <Border Background="#060E22" CornerRadius="10" BorderBrush="#7A3145" BorderThickness="1" Height="38"><TextBox x:Name="sobreDigite" Background="Transparent" BorderThickness="0" Foreground="White" CaretBrush="White" FontSize="15" VerticalContentAlignment="Center" Padding="10,0"/></Border></StackPanel>
          <UniformGrid Rows="1" Margin="-5,0"><Button x:Name="sobreNao" Margin="5,0" Style="{StaticResource BotaoFraco}" Content="Cancelar"/><Button x:Name="sobreMeio" Margin="5,0" Style="{StaticResource BotaoFraco}"/><Button x:Name="sobreSim" Margin="5,0" Style="{StaticResource Botao}" Content="Continuar"/></UniformGrid></StackPanel></Border></Border>
 '@
 
@@ -106,7 +106,6 @@ function Initialize-Sobre {
     $u.sobreNao.Add_Click({ Close-Sobre })
     $u.sobreSim.Add_Click({
             $u = $script:UI
-            if ($u.Palavra -and $u.sobreDigite.Text.Trim() -cne $u.Palavra) { return }
             $u.sobre.Visibility = 'Collapsed'; $u.Confirmando = ''
             $a = $u.AoConfirmar; $u.AoConfirmar = $null; $u.AoMeio = $null
             if ($a) { & $a }
@@ -117,7 +116,6 @@ function Initialize-Sobre {
             $a = $u.AoMeio; $u.AoConfirmar = $null; $u.AoMeio = $null
             if ($a) { & $a }
         })
-    $u.sobreDigite.Add_TextChanged({ $u = $script:UI; if ($u.Palavra) { $u.sobreSim.IsEnabled = ($u.sobreDigite.Text.Trim() -ceq $u.Palavra) } })
 }
 
 function Close-Sobre {
@@ -133,14 +131,12 @@ function Close-Sobre {
 function Show-Pergunta([string]$Tipo, [string]$Titulo, [string]$Numero, [string]$Texto, [string]$Sim, [string]$Perigo, [scriptblock]$AoConfirmar, [string]$Meio = '', [scriptblock]$AoMeio = $null) {
     # $Perigo: se preenchido, a pergunta fica vermelha, com Sim/Não e o foco começando no Não
     $u = $script:UI
-    $u.Confirmando = $Tipo; $u.Palavra = ''; $u.AoConfirmar = $AoConfirmar; $u.AoMeio = $AoMeio
+    $u.Confirmando = $Tipo; $u.AoConfirmar = $AoConfirmar; $u.AoMeio = $AoMeio
     $u.sobreTitulo.Text = $Titulo; $u.sobreNumero.Text = $Numero; $u.sobreTexto.Text = $Texto
     $u.sobreNumero.Visibility = $(if ($Numero) { 'Visible' } else { 'Collapsed' })
     $u.sobreNao.Visibility = 'Visible'; $u.sobreNao.Content = $(if ($Perigo) { 'Não' } else { 'Cancelar' })
     $u.sobreMeio.Visibility = $(if ($Meio) { 'Visible' } else { 'Collapsed' }); $u.sobreMeio.Content = $Meio
     $u.sobreSim.Content = $Sim; $u.sobreSim.IsEnabled = $true
-    $u.sobreDigite.Text = ''
-    $u.sobreDica.Visibility = 'Collapsed'
     $u.sobreSim.Style = $u.W.FindResource($(if ($Perigo) { 'BotaoPerigo' } else { 'Botao' }))
     $u.sobreCaixa.BorderBrush = $u.W.FindResource($(if ($Perigo) { 'Perigo' } else { 'Destaque' }))
     $u.sobre.Visibility = 'Visible'

@@ -75,7 +75,7 @@ function Invoke-TrabalhoExtra([string]$Etapa, $Dados, $Fila, $Sinal, [bool]$Cons
             'disco-processos'     { $fim.Dados = Get-ProcessosProjetos $Dados $cfg }
             'disco-apagar'        { $fim.Dados = Remove-ProjetosDisco $Dados.Projetos ([int[]]$Dados.Pids) $cfg }
             'drivers-listar'      { $fim.Dados = Get-Hardware }
-            'drivers-buscar'      { Send-Progresso 'Procurando drivers no Windows Update (pode levar alguns minutos)…'; $fim.Dados = Get-DriversWU }
+            'drivers-buscar'      { Send-Progresso 'Procurando drivers no Windows Update (pode levar alguns minutos)…'; $fim.Dados = Get-DriversWU $cfg }
             'drivers-instalar'    {
                 $s = Invoke-ParteSistema $cfg ([string[]]@('instalar-drivers')) $false ([string[]]$Dados) 7200
                 if (-not $s) { throw 'A tarefa do sistema não instalou os drivers. Ela está instalada? (Instalar.bat)' }

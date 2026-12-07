@@ -6,7 +6,7 @@ $script:TiposPadrao = @'
 [
   { "nome": "Unity", "cor": "#4FC3F7", "deteccao": "pasta", "pastas": ["Assets", "ProjectSettings"], "processos": ["Unity", "Unity Hub"] },
   { "nome": "Android Studio", "cor": "#81C784", "deteccao": "pasta", "pastas": ["app"], "qualquerArquivo": ["settings.gradle", "settings.gradle.kts"], "processos": ["studio64", "adb", "emulator", "qemu-system-*", "java:gradle"] },
-  { "nome": "Unreal", "cor": "#B0BEC5", "deteccao": "pasta", "qualquerArquivo": ["*.uproject"], "processos": ["UnrealEditor", "UE4Editor"] },
+  { "nome": "Unreal", "cor": "#B0BEC5", "deteccao": "pasta", "qualquerArquivo": ["*.uproject"], "processos": ["UnrealEditor", "UE4Editor", "ShaderCompileWorker", "zenserver"] },
   { "nome": "Godot", "cor": "#64B5F6", "deteccao": "pasta", "qualquerArquivo": ["project.godot"], "processos": ["Godot*"] },
   { "nome": "Adobe (pasta)", "cor": "#BA9BFF", "deteccao": "pasta", "qualquerArquivo": ["*.prproj", "*.aep"], "qualquerPasta": ["Adobe Premiere Pro*", "Adobe After Effects*"], "processos": ["Adobe Premiere Pro", "AfterFX", "Adobe Media Encoder"] },
   { "nome": "Visual Studio", "cor": "#CE93D8", "deteccao": "pasta", "qualquerArquivo": ["*.sln", "*.slnx", "*.csproj", "*.vcxproj"], "processos": ["devenv"] },
@@ -23,7 +23,16 @@ $script:ExclusoesDiscoPadrao = @('Windows', 'Windows.old', 'Program Files', 'Pro
     'Riot Games', 'ArrumaPC*', '.*', '*\Users\Public\Documents\Adobe', '*\Android\Sdk', '*\Unity\Hub', '*\flutter\bin')
 $script:PastasProjetosPadrao = @('{AreaDeTrabalho}', '{Documentos}', '{Downloads}', '{Imagens}', '{Videos}',
     '%USERPROFILE%\AndroidStudioProjects', '%USERPROFILE%\Unity Projects', '%USERPROFILE%\UnityProjects', '%USERPROFILE%\source\repos')
-$script:CachesPadrao = @('%APPDATA%\Adobe\Common\Media Cache*', '%USERPROFILE%\.gradle\caches', '%LOCALAPPDATA%\Blender Foundation\Blender\Cache')
+$script:CachesPadrao = @('%APPDATA%\Adobe\Common\Media Cache*', '%USERPROFILE%\.gradle\caches')
+# Blender: sempre estes (vêm do código, porque a atualização não troca o config.json) + os extras de "cachesBlender" no config.
+# Pastas documentadas pelo Blender: cache geral em %LOCALAPPDATA% e pasta do usuário por versão em %APPDATA%.
+# Dentro da pasta por versão, só os __pycache__ (código Python compilado, que o Blender recria sozinho).
+$script:CachesBlenderPadrao = @('%LOCALAPPDATA%\Blender Foundation\Blender\Cache',
+    '%APPDATA%\Blender Foundation\Blender\*\scripts\addons\__pycache__',
+    '%APPDATA%\Blender Foundation\Blender\*\scripts\addons\*\__pycache__',
+    '%APPDATA%\Blender Foundation\Blender\*\extensions\*\*\__pycache__')
+# Drivers que nunca são oferecidos para atualizar (nome com curinga + motivo). Editável em "driversBloqueados".
+$script:DriversBloqueadosPadrao = @([pscustomobject]@{ nome = '*Wacom*'; motivo = 'As mesas CTL-471 e CTL-472 só funcionam juntas no driver 6.4.3-1.' })
 $script:NavegadoresValidos = @('chrome', 'edge', 'firefox', 'brave', 'opera')
 
 function Get-Valor($Objeto, [string]$Nome, $Padrao) {
@@ -83,6 +92,9 @@ function Import-Config([string]$Arquivo, $Local) {
     catch { throw "O config.json está com erro de digitação (vírgula, aspas ou barra invertida simples?): $(($_.Exception.Message -split '[:{]')[0])" }
     if ($null -eq $j) { throw 'O config.json está vazio.' }
     # Por cima, o que foi salvo na janela de Configurações deste PC
+    # 1.2: o atalho padrão voltou a ser Ctrl+Alt+L. PCs que ainda têm o padrão antigo (F6) no config.json mudam junto;
+    # quem escolheu outro atalho nas Configurações (config.local.json, aplicado logo abaixo) continua com o seu.
+    if ([string](Get-Valor $j 'teclaDeAtalho' '') -eq 'Ctrl+Alt+F6') { $j | Add-Member -NotePropertyName teclaDeAtalho -NotePropertyValue 'Ctrl+Alt+L' -Force }
     $j = Join-ConfigLocal $j $(if ($PSBoundParameters.ContainsKey('Local')) { $Local } else { Read-ConfigLocal })
 
     $area = Get-Valor $j 'areaDeTrabalho' $null
@@ -91,7 +103,7 @@ function Import-Config([string]$Arquivo, $Local) {
     $int  = Get-Valor $j 'limpezaIntensa' $null
     $cfg = @{
         PastaInstalacao  = [string](Get-Valor $j 'pastaInstalacao' 'C:\Users\Public\ArrumaPC')
-        TeclaDeAtalho    = [string](Get-Valor $j 'teclaDeAtalho' 'Ctrl+Alt+F6')
+        TeclaDeAtalho    = [string](Get-Valor $j 'teclaDeAtalho' 'Ctrl+Alt+L')
         Dias             = Get-Inteiro $j 'diasInatividade' 90 1 3650
         DiasProjetos     = Get-Inteiro $j 'diasProjetos' 120 1 3650
         UsarLixeira      = Get-Logico  $j 'usarLixeira' $true
@@ -100,6 +112,7 @@ function Import-Config([string]$Arquivo, $Local) {
         PastasLimpar     = Select-Preenchidos (Get-Valor $j 'pastasLimpar' @())
         PastasProjetos   = Select-Preenchidos (Get-Valor $j 'pastasProjetos' $script:PastasProjetosPadrao)
         Caches           = Select-Preenchidos (Get-Valor $j 'cachesFerramentas' $script:CachesPadrao)
+        CachesBlender    = @(@($script:CachesBlenderPadrao) + @(Select-Preenchidos (Get-Valor $j 'cachesBlender' @())) | Select-Object -Unique)
         Exclusoes        = Select-Preenchidos (Get-Valor $j 'exclusoes' @())
         MostrarLixeira   = Get-Logico $area 'mostrarLixeira' $true
         OrganizarIcones  = Get-Logico $area 'organizarIcones' $true
@@ -123,6 +136,7 @@ function Import-Config([string]$Arquivo, $Local) {
     }
     if ($cfg.GitHub -and $cfg.GitHub -notmatch '^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$') { throw "config.json: 'github' deve ser no formato usuario/repositorio (está '$($cfg.GitHub)')." }
     $padrao = @{ areaDeTrabalho = $false; downloadsEDocumentos = $false; projetosAntigos = $true; cachesFerramentas = $false; temporarios = $false
+                 cachesBlender = $false; lixoUnreal = $false; cacheUnreal = $false
                  prefetch = (Get-Logico $sis 'prefetch' $true); esvaziarLixeira = $false }
     foreach ($t in $script:NomesTarefas.Keys) { $cfg.TarefasAuto[$t] = Get-Logico $auto $t $padrao[$t] }
     [ArrumaPC.Entrada]::UsarAcesso = Get-Logico $j 'considerarUltimoAcesso' $true
@@ -140,6 +154,11 @@ function Import-Config([string]$Arquivo, $Local) {
     $cfg.MostrarApps = Get-Logico $apps 'mostrarMenu' $true
     $cfg.RxAppsProtegidos = ConvertTo-Padroes (Get-Valor $apps 'protegidos' $script:AppsProtegidosPadrao)
     $cfg.MostrarIntensa = Get-Logico $int 'mostrarMenu' $true
+    $cfg.DriversBloqueados = @(foreach ($d in @(Get-Valor $j 'driversBloqueados' $script:DriversBloqueadosPadrao)) {
+            $n = [string](Get-Valor $d 'nome' '')
+            if (-not $n.Trim() -or $n.Trim() -match '^[*?]+$') { throw "config.json: driversBloqueados tem um nome vazio ou amplo demais: '$n'." }
+            @{ Rx = [ArrumaPC.Nativo]::Padrao($n.Trim()); Nome = $n.Trim(); Motivo = [string](Get-Valor $d 'motivo' 'Bloqueado no config.') }
+        })
 
     $tipos = Get-Valor $j 'tiposProjeto' $null
     if ($null -eq $tipos) { $tipos = $script:TiposPadrao | ConvertFrom-Json }

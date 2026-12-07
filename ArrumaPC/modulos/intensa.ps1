@@ -141,21 +141,26 @@ function Get-DonoProjeto([string]$Caminho) {
 }
 
 function Find-ProjetosDisco($Cfg) {
-    [ArrumaPC.Buscador]::Cancelar = $false
-    [ArrumaPC.Buscador]::Encontrados = 0
+    # 1) ACHA os projetos sem medir (rápido). Cada um entra na fila do Buscador e aparece na janela na hora.
+    # 2) Depois MEDE um por um em segundo plano (tamanho e último uso). Só projeto medido pode ser apagado.
+    [ArrumaPC.Buscador]::Zerar()
+    [ArrumaPC.Buscador]::Transmitir = $true
     $nao = Get-NaoUnidade
     $l = New-Object 'Collections.Generic.List[ArrumaPC.Projeto]'
-    $raizes = if ($script:RaizesTeste) { $script:RaizesTeste } else { @([IO.DriveInfo]::GetDrives() | Where-Object { $_.DriveType -eq 'Fixed' -and $_.IsReady } | ForEach-Object { $_.Name }) }
-    foreach ($r in $raizes) {
-        if ([ArrumaPC.Buscador]::Cancelar) { break }
-        Write-Registro "Procurando projetos em $r"
-        foreach ($p in [ArrumaPC.Buscador]::Procurar($r, $Cfg.Regras, $Cfg.RxDiscoNomes, $Cfg.RxDiscoCaminhos, $nao, [DateTime]::MaxValue, $false)) {
-            $p.Dono = Get-DonoProjeto $p.Caminho
-            $p.TamanhoTexto = Format-Tamanho $p.Bytes
-            $p.UsoTexto = $(if ($p.UltimoUso -gt [DateTime]'1990-01-01') { $p.UltimoUso.ToLocalTime().ToString('dd/MM/yyyy') } else { '—' })
-            $l.Add($p)
+    try {
+        $raizes = if ($script:RaizesTeste) { $script:RaizesTeste } else { @([IO.DriveInfo]::GetDrives() | Where-Object { $_.DriveType -eq 'Fixed' -and $_.IsReady } | ForEach-Object { $_.Name }) }
+        foreach ($r in $raizes) {
+            if ([ArrumaPC.Buscador]::Cancelar) { break }
+            Write-Registro "Procurando projetos em $r"
+            foreach ($p in [ArrumaPC.Buscador]::Procurar($r, $Cfg.Regras, $Cfg.RxDiscoNomes, $Cfg.RxDiscoCaminhos, $nao, [DateTime]::MaxValue, $false, $false)) { $l.Add($p) }
         }
-    }
+        Write-Registro "Projetos encontrados: $($l.Count). Medindo…"
+        foreach ($p in $l) {
+            if ([ArrumaPC.Buscador]::Cancelar) { break }
+            if ($p.Dono -eq '…') { $p.Dono = Get-DonoProjeto $p.Caminho }
+            [ArrumaPC.Buscador]::Medir($p)
+        }
+    } finally { [ArrumaPC.Buscador]::Transmitir = $false }
     Write-Registro "Projetos encontrados: $($l.Count)$(if ([ArrumaPC.Buscador]::Cancelar) { ' (busca cancelada antes do fim)' })"
     return , $l
 }
@@ -261,18 +266,22 @@ function Show-JanelaProjetos {
     $cfg = Import-Config (Join-Path $script:PastaScript 'config.json')
     $col = { param($t, $campo, $larg, $tpl) "<GridViewColumn Width=`"$larg`"><GridViewColumn.Header><GridViewColumnHeader Content=`"$t`" Tag=`"$campo`"/></GridViewColumn.Header><GridViewColumn.CellTemplate><DataTemplate>$tpl</DataTemplate></GridViewColumn.CellTemplate></GridViewColumn>" }
     $txt = { param($campo, $cor, $extra) "<TextBlock Text=`"{Binding $campo}`" Foreground=`"$cor`" FontSize=`"12.5`" TextTrimming=`"CharacterEllipsis`" VerticalAlignment=`"Center`" $extra/>" }
-    $colunas = (& $col '' 'Marcado' 34 '<CheckBox IsChecked="{Binding Marcado, Mode=TwoWay}" VerticalAlignment="Center"/>') +
-        (& $col 'Nome' 'Nome' 190 (& $txt 'Nome' 'White' 'FontWeight="SemiBold"')) +
-        (& $col 'Tipo' 'Tipo' 126 '<StackPanel Orientation="Horizontal"><Ellipse Width="10" Height="10" Fill="{Binding Cor}" Margin="0,0,7,0" VerticalAlignment="Center"/><TextBlock Text="{Binding Tipo}" Foreground="White" FontSize="12.5"/></StackPanel>') +
-        (& $col 'Caminho' 'Caminho' 300 (& $txt 'Caminho' '#B4C3E2' 'ToolTip="{Binding Caminho}"')) +
-        (& $col 'Tamanho' 'Bytes' 88 (& $txt 'TamanhoTexto' 'White' 'HorizontalAlignment="Right"')) +
-        (& $col 'Último uso' 'UltimoUso' 92 (& $txt 'UsoTexto' '#B4C3E2' '')) +
-        (& $col 'Usuário' 'Dono' 104 (& $txt 'Dono' '#B4C3E2' '')) +
-        (& $col 'Resultado' 'Estado' 100 (& $txt 'Estado' '#FF9DAE' 'ToolTip="{Binding Estado}"'))
+    $abrir = '<Button Uid="abrir" Tag="{Binding Caminho}" Content="📂" ToolTip="Abrir no Explorer" Cursor="Hand" Width="30" Height="24" FontFamily="Segoe UI Emoji" FontSize="13" Foreground="White"><Button.Template><ControlTemplate TargetType="Button"><Border x:Name="b" CornerRadius="6" Background="Transparent"><ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/></Border><ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="Background" Value="#2B3F70"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Button.Template></Button>'
+    # Larguras somam menos que a janela: sem barra de rolagem horizontal (e sem o quadradinho claro no canto)
+    $colunas = (& $col '' 'Marcado' 34 '<CheckBox Style="{StaticResource MarcaLista}" IsChecked="{Binding Marcado, Mode=TwoWay}" VerticalAlignment="Center"/>') +
+        (& $col 'Nome' 'Nome' 180 (& $txt 'Nome' 'White' 'FontWeight="SemiBold"')) +
+        (& $col 'Tipo' 'Tipo' 120 '<StackPanel Orientation="Horizontal"><Ellipse Width="10" Height="10" Fill="{Binding Cor}" Margin="0,0,7,0" VerticalAlignment="Center"/><TextBlock Text="{Binding Tipo}" Foreground="White" FontSize="12.5"/></StackPanel>') +
+        (& $col 'Caminho' 'Caminho' 280 (& $txt 'Caminho' '#B4C3E2' 'ToolTip="{Binding Caminho}"')) +
+        (& $col 'Tamanho' 'Bytes' 92 (& $txt 'TamanhoTexto' 'White' 'HorizontalAlignment="Right"')) +
+        (& $col 'Último uso' 'UltimoUso' 88 (& $txt 'UsoTexto' '#B4C3E2' '')) +
+        (& $col 'Usuário' 'Dono' 96 (& $txt 'Dono' '#B4C3E2' '')) +
+        (& $col 'Resultado' 'Estado' 96 (& $txt 'Estado' '#FF9DAE' 'ToolTip="{Binding Estado}"')) +
+        (& $col '' '' 44 $abrir)
     $xaml = @"
 <Window $($script:XmlNs) Title="Projetos no disco" Width="1100" Height="680" MaxWidth="{x:Static SystemParameters.PrimaryScreenWidth}" WindowStyle="None" AllowsTransparency="True" Background="Transparent"
         ResizeMode="NoResize" WindowStartupLocation="CenterScreen" FontFamily="Segoe UI" UseLayoutRounding="True">
   <Window.Resources><!--ESTILOS-->
+    <SolidColorBrush x:Key="{x:Static SystemColors.ControlBrushKey}" Color="#0A1530"/>
     <Style TargetType="GridViewColumnHeader"><Setter Property="Foreground" Value="#B4C3E2"/><Setter Property="FontSize" Value="12"/><Setter Property="Cursor" Value="Hand"/>
       <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="GridViewColumnHeader"><Border Background="Transparent" Padding="6,6"><ContentPresenter/></Border></ControlTemplate></Setter.Value></Setter></Style>
     <Style TargetType="ListViewItem"><Setter Property="Focusable" Value="False"/><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ListViewItem">
@@ -295,7 +304,7 @@ function Show-JanelaProjetos {
       <Button x:Name="limparSel" Grid.Column="2" Height="36" Margin="8,0,0,0" FontSize="12" Style="{StaticResource BotaoFraco}" Content="Limpar seleção"/>
       <Button x:Name="buscar" Grid.Column="3" Height="36" Margin="8,0,0,0" FontSize="12" Style="{StaticResource BotaoFraco}" Content="Buscar de novo"/></Grid>
     <WrapPanel x:Name="pilulas" Grid.Row="2"/>
-    <ListView x:Name="lista" Grid.Row="3" Background="Transparent" BorderThickness="0" ScrollViewer.HorizontalScrollBarVisibility="Auto" VirtualizingPanel.ScrollUnit="Pixel"><ListView.View><GridView AllowsColumnReorder="False">$colunas</GridView></ListView.View></ListView>
+    <ListView x:Name="lista" Grid.Row="3" Background="Transparent" BorderThickness="0" ScrollViewer.HorizontalScrollBarVisibility="Disabled" VirtualizingPanel.ScrollUnit="Pixel"><ListView.View><GridView AllowsColumnReorder="False">$colunas</GridView></ListView.View></ListView>
     <StackPanel Grid.Row="4" Margin="0,8,0,0"><TextBlock x:Name="etapa" Foreground="{StaticResource Suave}" FontSize="12.5" TextTrimming="CharacterEllipsis" Margin="0,0,0,6" Text=" "/><ProgressBar x:Name="barra"/></StackPanel>
     <Grid Grid.Row="5" Margin="0,12,0,0"><TextBlock x:Name="rodape" Foreground="White" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center"/>
       <Button x:Name="apagar" Style="{StaticResource BotaoPerigo}" HorizontalAlignment="Right" MinWidth="230" Content="Apagar selecionados" IsEnabled="False"/></Grid>
@@ -305,9 +314,11 @@ function Show-JanelaProjetos {
 </Window>
 "@
     $w = New-Janela $xaml
-    $u = @{ W = $w; Cfg = $cfg; Trab = $null; Projs = @(); Tipo = ''; Ordem = 'Bytes'; Desc = $true; Procs = $null; Confirmando = ''; AoFechar = $null }
+    $u = @{ W = $w; Cfg = $cfg; Trab = $null; Projs = @(); Tipo = ''; Ordem = 'Bytes'; Desc = $true; Procs = $null; Confirmando = ''; AoFechar = $null
+            Visiveis = (New-Object 'Collections.ObjectModel.ObservableCollection[ArrumaPC.Projeto]'); UltimaPilula = [DateTime]::MinValue }
     foreach ($n in @('cabecalho', 'fechar', 'sub', 'busca', 'buscaDica', 'marcarVisiveis', 'limparSel', 'buscar', 'pilulas', 'lista', 'etapa', 'barra', 'rodape', 'apagar') + $script:NomesSobre) { $u[$n] = $w.FindName($n) }
     $script:UI = $u
+    $u.lista.ItemsSource = $u.Visiveis
     $u.Ocupado = { [bool]$script:UI.Trab }
     Initialize-Bandeja
     Initialize-Sobre
@@ -324,12 +335,15 @@ function Show-JanelaProjetos {
                 $t = [string]$e.OriginalSource.Tag
                 if ($u.Ordem -eq $t) { $u.Desc = -not $u.Desc } else { $u.Ordem = $t; $u.Desc = $t -in 'Bytes', 'UltimoUso', 'Marcado' }
                 Update-ListaProjetos
+            } elseif ($e.OriginalSource -is [Windows.Controls.Button] -and $e.OriginalSource.Uid -eq 'abrir') {
+                Open-PastaProjeto ([string]$e.OriginalSource.Tag)
             } else { Update-RodapeProjetos }
         })
     $u.apagar.Add_Click({
             $u = $script:UI
             if ($u.Trab) { return }
-            $u.Escolhidos = [ArrumaPC.Projeto[]]@($u.Projs | Where-Object { $_.Marcado })
+            # Só o que já foi medido: ninguém apaga sem ver o tamanho
+            $u.Escolhidos = [ArrumaPC.Projeto[]]@($u.Projs | Where-Object { $_.Marcado -and $_.Medido })
             if (-not $u.Escolhidos.Count) { return }
             $u.etapa.Text = 'Vendo quais programas usam esses projetos…'; $u.barra.IsIndeterminate = $true
             $u.Trab = Start-Trabalho 'disco-processos' $u.Escolhidos $null
@@ -346,26 +360,53 @@ function Show-JanelaProjetos {
 
 function Start-BuscaDisco {
     $u = $script:UI
-    $u.Projs = @(); Update-ListaProjetos
+    $u.Projs = @(); $u.Tipo = ''; Update-Pilulas; Update-ListaProjetos
     $u.barra.IsIndeterminate = $true; $u.etapa.Text = 'Procurando projetos…'
     $u.Trab = Start-Trabalho 'disco-buscar' $null $null
     Update-RodapeProjetos
 }
+function Test-BuscandoProjetos { return [bool]($script:UI.Trab -and $script:UI.Trab.Etapa -eq 'disco-buscar') }
 function Update-RodapeProjetos {
-    $u = $script:UI; $n = 0; $b = [long]0
-    foreach ($p in $u.Projs) { if ($p.Marcado) { $n++; $b += $p.Bytes } }
-    $u.rodape.Text = "Selecionados: $n de $($u.Projs.Count)  •  $(Format-Tamanho $b)"
+    $u = $script:UI; $n = 0; $b = [long]0; $pend = 0
+    foreach ($p in $u.Projs) { if ($p.Marcado) { if ($p.Medido) { $n++; $b += $p.Bytes } else { $pend++ } } }
+    $u.rodape.Text = "Selecionados: $n de $($u.Projs.Count)  •  $(Format-Tamanho $b)$(if ($pend) { "  •  $pend sem tamanho ainda (não entram na exclusão)" })"
     $oc = [bool]$u.Trab
+    # Durante a BUSCA a lista continua usável (rolar, pesquisar, marcar); só apagar espera terminar
+    $trava = $oc -and -not (Test-BuscandoProjetos)
     $u.apagar.IsEnabled = (-not $oc -and $n -gt 0)
     $u.apagar.Content = $(if ($n) { "Apagar $n DEFINITIVAMENTE" } else { 'Apagar selecionados' })
-    $u.lista.IsEnabled = -not $oc; $u.marcarVisiveis.IsEnabled = -not $oc; $u.limparSel.IsEnabled = -not $oc
+    $u.lista.IsEnabled = -not $trava; $u.marcarVisiveis.IsEnabled = -not $trava; $u.limparSel.IsEnabled = -not $trava
     $u.buscar.Content = $(if ($oc) { 'Cancelar' } else { 'Buscar de novo' })
 }
-function Update-ListaProjetos {
+function Test-FiltroProjeto($P) {
     $u = $script:UI
     $f = $u.busca.Text.Trim()
-    $l = @($u.Projs | Where-Object { (-not $u.Tipo -or $_.Tipo -eq $u.Tipo) -and (-not $f -or "$($_.Nome) $($_.Caminho) $($_.Dono)".IndexOf($f, [StringComparison]::CurrentCultureIgnoreCase) -ge 0) })
-    $u.lista.ItemsSource = [ArrumaPC.Projeto[]]@($l | Sort-Object -Property $u.Ordem -Descending:$u.Desc)
+    return ((-not $u.Tipo -or $P.Tipo -eq $u.Tipo) -and (-not $f -or "$($P.Nome) $($P.Caminho) $($P.Dono)".IndexOf($f, [StringComparison]::CurrentCultureIgnoreCase) -ge 0))
+}
+function Update-ListaProjetos {
+    # Remonta a lista visível (filtro e ordem). Durante a busca, mantém a ordem em que foram achados.
+    $u = $script:UI
+    $l = @($u.Projs | Where-Object { Test-FiltroProjeto $_ })
+    if (-not (Test-BuscandoProjetos)) { $l = @($l | Sort-Object -Property $u.Ordem -Descending:$u.Desc) }
+    $u.Visiveis.Clear()
+    foreach ($p in $l) { $u.Visiveis.Add($p) }
+}
+function Add-ProjetosAoVivo {
+    # Esvazia a fila do Buscador: os novos entram no fim da lista, sem mexer na rolagem
+    $u = $script:UI
+    $novos = @([ArrumaPC.Buscador]::Retirar(400))
+    if (-not $novos.Count) { return }
+    $u.Projs = @($u.Projs) + $novos
+    foreach ($p in $novos) { if (Test-FiltroProjeto $p) { $u.Visiveis.Add($p) } }
+    if (([DateTime]::Now - $u.UltimaPilula).TotalMilliseconds -gt 1500) { $u.UltimaPilula = [DateTime]::Now; Update-Pilulas }
+    Update-RodapeProjetos
+}
+function Open-PastaProjeto([string]$Caminho) {
+    # Abre o Explorer com o projeto selecionado. Caminho vem da própria lista (nunca de fora).
+    if ($Caminho -notmatch '^[A-Za-z]:\\[^"]+$') { return }
+    if ($null -eq [ArrumaPC.Nativo]::Ver($Caminho)) { Show-Aviso 'Não achei mais este projeto' '' "Ele pode ter sido apagado ou movido:`n$Caminho"; return }
+    try { Start-Process -FilePath (Join-Path $script:Pastas.Windows 'explorer.exe') -ArgumentList "/select,`"$Caminho`"" }
+    catch { Show-Aviso 'Não deu para abrir a pasta' '' "O Windows não deixou abrir:`n$Caminho`n`nSe for de outro usuário, pode faltar permissão." }
 }
 function Update-Pilulas {
     $u = $script:UI
@@ -383,9 +424,13 @@ function Update-JanelaProjetos {
     Update-Bandeja
     $u = $script:UI
     if (-not $u.Trab) { return }
-    if ($u.Trab.Etapa -eq 'disco-buscar' -and -not [ArrumaPC.Buscador]::Cancelar) {
-        $u.etapa.Text = "Encontrados: $([ArrumaPC.Buscador]::Encontrados)  •  $([ArrumaPC.Buscador]::PastaAtual)"
-        Set-TextoBandeja "Procurando projetos: $([ArrumaPC.Buscador]::Encontrados)"
+    if ($u.Trab.Etapa -eq 'disco-buscar') {
+        Add-ProjetosAoVivo
+        if (-not [ArrumaPC.Buscador]::Cancelar) {
+            $ac = [ArrumaPC.Buscador]::Encontrados; $md = [ArrumaPC.Buscador]::Medidos
+            $u.etapa.Text = $(if ($md -gt 0) { "Medindo tamanhos: $md de $ac  •  já dá para pesquisar e marcar" } else { "Encontrados: $ac  •  $([ArrumaPC.Buscador]::PastaAtual)" })
+            Set-TextoBandeja "Procurando projetos: $ac"
+        }
     }
     Read-Trabalho $u.Trab {
         param($m)
@@ -401,7 +446,7 @@ function Update-JanelaProjetos {
     if (-not $f.Ok) { $u.etapa.Text = $f.Erro; Update-RodapeProjetos; Show-Aviso 'Não deu para continuar' '' $f.Erro; Complete-Bandeja 'Arruma PC' $f.Erro $false; return }
     switch ($f.Etapa) {
         'disco-buscar' {
-            $u.Projs = @($f.Dados); $u.Tipo = ''
+            $u.Projs = @($f.Dados)
             Update-Pilulas; Update-ListaProjetos
             $u.etapa.Text = "$($u.Projs.Count) projetos encontrados$(if ([ArrumaPC.Buscador]::Cancelar) { ' (busca cancelada)' }). Nada foi alterado."
             Complete-Bandeja 'Busca terminada' "$($u.Projs.Count) projetos encontrados. Clique para ver." $true

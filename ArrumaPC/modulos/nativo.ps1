@@ -51,20 +51,67 @@ namespace ArrumaPC
     public class Projeto : INotifyPropertyChanged
     {
         public event PropertyChangedEventHandler PropertyChanged;
-        bool marcado; string estado = "";
+        bool marcado; string estado = ""; string dono = ""; string tamanhoTexto = ""; string usoTexto = ""; long bytes; DateTime ultimoUso; bool medido = true;
         public string Nome { get; set; } public string Tipo { get; set; } public string Cor { get; set; } public string Caminho { get; set; }
-        public string Dono { get; set; } public string TamanhoTexto { get; set; } public string UsoTexto { get; set; }
-        public long Bytes { get; set; } public DateTime UltimoUso { get; set; } public bool EhPasta { get; set; } public bool Incompleto { get; set; }
+        public bool EhPasta { get; set; } public bool Incompleto { get; set; }
         public int Arquivos { get; set; } public int MaiorCaminho { get; set; } public string[] Extras { get; set; }
         void Avisa(string p) { if (PropertyChanged != null) PropertyChanged(this, new PropertyChangedEventArgs(p)); }
         public bool Marcado { get { return marcado; } set { marcado = value; Avisa("Marcado"); } }
         public string Estado { get { return estado; } set { estado = value; Avisa("Estado"); } }
+        // Estes mudam depois que o projeto aparece na lista (a medição roda em segundo plano)
+        public string Dono { get { return dono; } set { dono = value; Avisa("Dono"); } }
+        public string TamanhoTexto { get { return tamanhoTexto; } set { tamanhoTexto = value; Avisa("TamanhoTexto"); } }
+        public string UsoTexto { get { return usoTexto; } set { usoTexto = value; Avisa("UsoTexto"); } }
+        public long Bytes { get { return bytes; } set { bytes = value; Avisa("Bytes"); } }
+        public DateTime UltimoUso { get { return ultimoUso; } set { ultimoUso = value; Avisa("UltimoUso"); } }
+        public bool Medido { get { return medido; } set { medido = value; Avisa("Medido"); } }
     }
 
     // Busca de projetos, com progresso e cancelamento
     public static class Buscador
     {
         public static volatile bool Cancelar; public static volatile string PastaAtual = ""; public static volatile int Encontrados;
+        // Transmissão ao vivo: cada projeto achado também entra nesta fila, que a janela esvazia aos poucos
+        public static volatile bool Transmitir; public static volatile int Medidos;
+        public static System.Collections.Concurrent.ConcurrentQueue<Projeto> Fila = new System.Collections.Concurrent.ConcurrentQueue<Projeto>();
+        public static void Zerar()
+        {
+            Cancelar = false; Encontrados = 0; Medidos = 0; PastaAtual = "";
+            Projeto x; while (Fila.TryDequeue(out x)) { }
+        }
+        public static Projeto[] Retirar(int max)
+        {
+            List<Projeto> l = new List<Projeto>(); Projeto x;
+            while (l.Count < max && Fila.TryDequeue(out x)) l.Add(x);
+            return l.ToArray();
+        }
+        static void Achou(List<Projeto> r, Projeto p) { r.Add(p); Encontrados++; if (Transmitir) Fila.Enqueue(p); }
+
+        // Mesmo formato do Format-Tamanho do PowerShell
+        public static string FormatarTamanho(double b)
+        {
+            if (b >= 1073741824) return string.Format("{0:N2} GB", b / 1073741824);
+            if (b >= 1048576) return string.Format("{0:N1} MB", b / 1048576);
+            return string.Format("{0:N0} KB", Math.Ceiling(b / 1024));
+        }
+        static readonly Regex PerfilRx = new Regex(@"^[A-Za-z]:\\Users\\([^\\]+)", RegexOptions.IgnoreCase);
+        static void Textos(Projeto p)
+        {
+            p.TamanhoTexto = FormatarTamanho(p.Bytes);
+            p.UsoTexto = p.UltimoUso > new DateTime(1990, 1, 1) ? p.UltimoUso.ToLocalTime().ToString("dd/MM/yyyy") : "—";
+        }
+        // Mede depois de achar (pasta inteira, sem seguir links). Arquivos já nascem medidos.
+        public static void Medir(Projeto p)
+        {
+            if (p == null) return;
+            if (p.Medido) { Medidos++; return; }
+            Medida m = Nativo.Medir(p.Caminho, DateTime.MaxValue, false, true);
+            p.Arquivos = m.Arquivos; p.MaiorCaminho = m.MaiorCaminho; p.Incompleto = m.Incompleto;
+            p.UltimoUso = m.UltimoUso; p.Bytes = m.Bytes;
+            Textos(p);
+            if (!Cancelar) p.Medido = true;      // cancelado no meio = medida incompleta, não serve para apagar
+            Medidos++;
+        }
 
         // Pasta com cara de programa/jogo instalado: nunca e projeto de aluno
         static readonly Regex Instalacao = new Regex(@"^(unins\d{3}|uninstall.*|unity|unity hub|studio64|blender|photoshop|adobe premiere pro|afterfx|illustrator|indesign|godot.*|unrealeditor)\.exe$|^(UnityPlayer|steam_api(64)?)\.dll$", RegexOptions.IgnoreCase);
@@ -87,6 +134,11 @@ namespace ArrumaPC
 
         public static List<Projeto> Procurar(string raiz, RegraTipo[] regras, Regex[] nomes, Regex[] caminhos, string[] naoUnidade, DateTime limite, bool pararNoRecente)
         {
+            return Procurar(raiz, regras, nomes, caminhos, naoUnidade, limite, pararNoRecente, true);
+        }
+        // medir = false: só ACHA (rápido). O tamanho vem depois, com Medir(projeto).
+        public static List<Projeto> Procurar(string raiz, RegraTipo[] regras, Regex[] nomes, Regex[] caminhos, string[] naoUnidade, DateTime limite, bool pararNoRecente, bool medir)
+        {
             List<Projeto> r = new List<Projeto>();
             HashSet<string> nao = new HashSet<string>(naoUnidade, StringComparer.OrdinalIgnoreCase);
             Stack<string> pilha = new Stack<string>(); pilha.Push(raiz);
@@ -99,7 +151,7 @@ namespace ArrumaPC
                 if (dir != raiz && !nao.Contains(dir))
                 {
                     RegraTipo t = Nativo.Detectar(l, regras);
-                    if (t != null) { if (t.Apagavel) { r.Add(Pasta(dir, t, limite, pararNoRecente)); Encontrados++; } continue; }
+                    if (t != null) { if (t.Apagavel) Achou(r, medir ? Pasta(dir, t, limite, pararNoRecente) : PastaSemMedir(dir, t)); continue; }
                 }
                 foreach (Entrada e in l)
                 {
@@ -114,7 +166,9 @@ namespace ArrumaPC
                     }
                     RegraTipo f = Nativo.DetectarArquivo(e.Nome, regras);
                     if (f == null || !f.Apagavel) continue;
-                    r.Add(Arquivo(e, l, f)); Encontrados++;
+                    Projeto a = Arquivo(e, l, f);
+                    if (!medir) { Textos(a); a.Dono = DonoRapido(a.Caminho); }
+                    Achou(r, a);
                 }
             }
             return r;
@@ -126,6 +180,19 @@ namespace ArrumaPC
             p.Nome = Path.GetFileName(dir); p.Tipo = t.Nome; p.Cor = t.Cor; p.Caminho = dir; p.EhPasta = true; p.Bytes = m.Bytes;
             p.UltimoUso = m.UltimoUso; p.Incompleto = m.Incompleto; p.Arquivos = m.Arquivos; p.MaiorCaminho = m.MaiorCaminho; p.Extras = new string[0];
             return p;
+        }
+        public static Projeto PastaSemMedir(string dir, RegraTipo t)
+        {
+            Projeto p = new Projeto();
+            p.Nome = Path.GetFileName(dir); p.Tipo = t.Nome; p.Cor = t.Cor; p.Caminho = dir; p.EhPasta = true; p.Extras = new string[0];
+            p.Medido = false; p.Incompleto = true; p.TamanhoTexto = "calculando…"; p.UsoTexto = "…"; p.Dono = DonoRapido(dir);
+            return p;
+        }
+        // Dono pelo caminho (C:\Users\Fulano\...). Fora disso, "…" até o PowerShell descobrir.
+        public static string DonoRapido(string c)
+        {
+            Match m = PerfilRx.Match(c);
+            return m.Success ? m.Groups[1].Value : "…";
         }
         public static Projeto Arquivo(Entrada e, List<Entrada> irmaos, RegraTipo t)
         {

@@ -496,6 +496,8 @@ function Invoke-AtualizacaoAutomatica {
     try {
         Initialize-Nativo; Initialize-Pastas; New-Contexto $null $false $null
         $cfg = Import-Config (Join-Path $script:PastaScript 'config.json')
+        # Mantém a tecla do atalho do Menu Iniciar igual à do config (ex.: troca do padrão F6 para Ctrl+Alt+L na 1.2)
+        try { Set-TeclaMenu $cfg.TeclaDeAtalho } catch { & $nota "Tecla de atalho: $($_.Exception.Message)" }
         if (-not $cfg.AtualizacaoAuto -or -not $cfg.GitHub) { exit 0 }
         $outros = @(Get-CimInstance Win32_Process -Filter "Name='powershell.exe'" | Where-Object { $_.ProcessId -ne $PID -and $_.CommandLine -match 'ArrumaPC\.ps1' })
         if ($outros.Count) { & $nota 'O app estava aberto; tento amanhã.'; exit 0 }
