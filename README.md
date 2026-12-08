@@ -11,7 +11,7 @@
     <img src="https://img.shields.io/badge/Windows-PowerShell%205.1-2675D8?logo=powershell&logoColor=white" alt="Windows PowerShell 5.1" />
     <img src="https://img.shields.io/badge/Arquitetura-x64-697586" alt="Arquitetura x64" />
     <img src="https://img.shields.io/github/v/release/Rgc166/Arruma-PC-" alt="Última release" />
-    <img src="https://img.shields.io/github/license/Rgc166/Arruma-PC-" alt="Licença" />
+    <img src="https://img.shields.io/github/issues/Rgc166/Arruma-PC-" alt="Issues abertas" />
   </p>
 </div>
 
