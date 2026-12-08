@@ -42,28 +42,11 @@ O projeto foi pensado para cenários com vários computadores e administração 
 
 O projeto já inclui imagens de ajuda que mostram partes do fluxo de uso:
 
-<table>
-  <tr>
-    <td width="50%">
-      <strong>Organização</strong><br />
-      <img src="ArrumaPC/ajuda/01-arrumar.png" alt="Tela de organização do Arruma PC" width="100%" />
-    </td>
-    <td width="50%">
-      <strong>Simulação</strong><br />
-      <img src="ArrumaPC/ajuda/02-simular.png" alt="Tela de simulação do Arruma PC" width="100%" />
-    </td>
-  </tr>
-  <tr>
-    <td width="50%">
-      <strong>Limpeza intensa</strong><br />
-      <img src="ArrumaPC/ajuda/04-intensa.png" alt="Tela de limpeza intensa do Arruma PC" width="100%" />
-    </td>
-    <td width="50%">
-      <strong>Configurações</strong><br />
-      <img src="ArrumaPC/ajuda/05-configuracoes.png" alt="Tela de configurações do Arruma PC" width="100%" />
-    </td>
-  </tr>
-</table>
+| Organização | Simulação |
+|:--:|:--:|
+| ![Tela de organização do Arruma PC](ArrumaPC/ajuda/01-arrumar.png) | ![Tela de simulação do Arruma PC](ArrumaPC/ajuda/02-simular.png) |
+| **Limpeza intensa** | **Configurações** |
+| ![Tela de limpeza intensa do Arruma PC](ArrumaPC/ajuda/04-intensa.png) | ![Tela de configurações do Arruma PC](ArrumaPC/ajuda/05-configuracoes.png) |
 
 ## Instalação
 
