@@ -1,0 +1,24 @@
+# Configurações e dados locais de execução (não versionar)
+ArrumaPC/config.local.json
+ArrumaPC/logs/
+ArrumaPC/estado/
+ArrumaPC/quarentena/
+ArrumaPC/wallpapers/
+
+# Arquivos temporários e saídas de ferramentas
+*.tmp
+*.temp
+*.bak
+*.old
+*.log
+*.user
+*.suo
+Thumbs.db
+.DS_Store
+.vs/
+bin/
+obj/
+
+# Observação:
+# ArrumaPC/backup/ e ArrumaPC/publicar/ NÃO são ignoradas.
+# Elas contêm arquivos históricos e pacotes mantidos intencionalmente no repositório.
