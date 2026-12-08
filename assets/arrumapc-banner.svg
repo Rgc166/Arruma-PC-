@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="340" viewBox="0 0 1200 340" role="img" aria-labelledby="title desc">
+  <title id="title">Arruma PC</title>
+  <desc id="desc">Identidade visual do Arruma PC, ferramenta de manutenção de computadores Windows.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#081426"/>
+      <stop offset="0.58" stop-color="#102A45"/>
+      <stop offset="1" stop-color="#0B3B4A"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#76F0D0"/>
+      <stop offset="1" stop-color="#36B8E8"/>
+    </linearGradient>
+    <linearGradient id="panel" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#183B58"/>
+      <stop offset="1" stop-color="#10263E"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="1200" height="340" rx="28" fill="url(#bg)"/>
+  <circle cx="1030" cy="65" r="190" fill="#1F8FA5" opacity=".10"/>
+  <circle cx="1100" cy="300" r="150" fill="#48D8B8" opacity=".08"/>
+  <path d="M0 278 C230 224 360 360 610 288 S1000 220 1200 265 V340 H0Z" fill="#07111F" opacity=".32"/>
+  <path d="M0 40 H1200" stroke="#8BEBD8" opacity=".12"/>
+
+  <g transform="translate(78 77)">
+    <rect x="0" y="0" width="214" height="174" rx="20" fill="url(#panel)" stroke="#66DCCB" stroke-opacity=".65" stroke-width="2"/>
+    <rect x="17" y="17" width="180" height="119" rx="11" fill="#071626" stroke="#426B83" stroke-width="1.5"/>
+    <circle cx="31" cy="32" r="4" fill="#6CE4C8"/>
+    <circle cx="45" cy="32" r="4" fill="#5ABCE2" opacity=".8"/>
+    <circle cx="59" cy="32" r="4" fill="#5ABCE2" opacity=".45"/>
+    <rect x="32" y="54" width="73" height="9" rx="4.5" fill="#7DE9D1"/>
+    <rect x="32" y="73" width="143" height="7" rx="3.5" fill="#416C83"/>
+    <rect x="32" y="90" width="112" height="7" rx="3.5" fill="#416C83"/>
+    <rect x="32" y="107" width="129" height="7" rx="3.5" fill="#416C83"/>
+    <path d="M84 137 V153 M130 137 V153 M67 155 H148" fill="none" stroke="#78CFC8" stroke-width="7" stroke-linecap="round"/>
+    <path d="M160 14 L166 25 L178 27 L169 35 L171 47 L160 41 L149 47 L151 35 L142 27 L154 25Z" fill="url(#accent)" stroke="#B5FFF0" stroke-width="1"/>
+    <circle cx="184" cy="67" r="7" fill="#73E5CB" opacity=".9"/>
+    <circle cx="174" cy="81" r="3" fill="#73E5CB" opacity=".65"/>
+  </g>
+
+  <g transform="translate(356 103)">
+    <text x="0" y="82" fill="#F4FAFF" font-family="Segoe UI, Arial, sans-serif" font-size="76" font-weight="700" letter-spacing="-2">Arruma PC</text>
+    <rect x="3" y="105" width="88" height="5" rx="2.5" fill="url(#accent)"/>
+    <text x="3" y="147" fill="#B9D4E1" font-family="Segoe UI, Arial, sans-serif" font-size="25" font-weight="400">Manutenção inteligente para laboratórios</text>
+    <text x="3" y="184" fill="#7FA6BA" font-family="Segoe UI, Arial, sans-serif" font-size="17" letter-spacing="3">ORGANIZAR  ·  MANTER  ·  ADMINISTRAR</text>
+  </g>
+
+  <g transform="translate(1035 118)" fill="none" stroke="url(#accent)" stroke-width="3" opacity=".8">
+    <path d="M0 0 V52 M-26 26 H26"/>
+    <path d="M-17 9 L17 43 M17 9 L-17 43" opacity=".55"/>
+    <circle cx="0" cy="26" r="31" stroke-opacity=".35"/>
+  </g>
+</svg>
