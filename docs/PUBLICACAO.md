@@ -29,20 +29,25 @@ if ($versao -notmatch '^\d+\.\d+\.\d+$') {
 $zip = Join-Path $publicar 'ArrumaPC.zip'
 $sha = Join-Path $publicar 'ArrumaPC.zip.sha256'
 
-$arquivos = @(
-    'ArrumaPC.bat',
-    'ArrumaPC.ps1',
-    'Atualizador.ps1',
-    'Instalar.bat',
-    'Desinstalar.bat',
-    'README.md',
-    'config.json',
-    'version.json',
-    'modulos',
-    'ajuda'
-) | ForEach-Object { Join-Path $programa $_ }
-
-Compress-Archive -Path $arquivos -DestinationPath $zip -Force
+# Os caminhos relativos garantem que os arquivos fiquem na raiz do ZIP.
+Push-Location $programa
+try {
+    Compress-Archive -Path @(
+        'ArrumaPC.bat',
+        'ArrumaPC.ps1',
+        'Atualizador.ps1',
+        'Instalar.bat',
+        'Desinstalar.bat',
+        'README.md',
+        'config.json',
+        'version.json',
+        'modulos',
+        'ajuda'
+    ) -DestinationPath $zip -Force
+}
+finally {
+    Pop-Location
+}
 
 # Valida a versão que realmente foi colocada dentro do ZIP.
 $validacao = Join-Path $env:TEMP ('ArrumaPC-validacao-' + [guid]::NewGuid().ToString('N'))
