@@ -98,9 +98,20 @@ function Install-Pacote([string]$Novo, [string[]]$Pastas) {
         }
     } catch {
         $erro = $_.Exception.Message
+        $errosRollback = New-Object Collections.ArrayList
         foreach ($x in $feitos) {
-            foreach ($f in (Get-ArquivosPacote $x.Backup)) { try { Copy-Seguro (Join-Path $x.Backup $f) (Join-Path $x.Destino $f) } catch { } }
+            $anteriores = @(Get-ArquivosPacote $x.Backup)
+            # Remove apenas arquivos permitidos que surgiram na tentativa; restaura os antigos em seguida.
+            foreach ($f in (Get-ArquivosPacote $x.Destino)) {
+                if ($f -in $anteriores) { continue }
+                try { [IO.File]::Delete((Join-Path $x.Destino $f)) } catch { [void]$errosRollback.Add("${f}: $($_.Exception.Message)") }
+            }
+            foreach ($f in $anteriores) {
+                try { Copy-Seguro (Join-Path $x.Backup $f) (Join-Path $x.Destino $f) }
+                catch { [void]$errosRollback.Add("${f}: $($_.Exception.Message)") }
+            }
         }
+        if ($errosRollback.Count) { throw "A atualização falhou ($erro) e a restauração ficou incompleta: $($errosRollback -join '; ')" }
         throw "A atualização falhou e a versão anterior foi restaurada: $erro"
     }
     return @($feitos | ForEach-Object { $_.Backup })
