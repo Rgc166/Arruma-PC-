@@ -99,7 +99,13 @@ function Install-Pacote([string]$Novo, [string[]]$Pastas) {
     } catch {
         $erro = $_.Exception.Message
         foreach ($x in $feitos) {
-            foreach ($f in (Get-ArquivosPacote $x.Backup)) { try { Copy-Seguro (Join-Path $x.Backup $f) (Join-Path $x.Destino $f) } catch { } }
+            $anteriores = @(Get-ArquivosPacote $x.Backup)
+            # Remove apenas arquivos permitidos que surgiram na tentativa; restaura os antigos em seguida.
+            foreach ($f in (Get-ArquivosPacote $x.Destino)) {
+                if ($f -in $anteriores) { continue }
+                try { [IO.File]::Delete((Join-Path $x.Destino $f)) } catch { }
+            }
+            foreach ($f in $anteriores) { try { Copy-Seguro (Join-Path $x.Backup $f) (Join-Path $x.Destino $f) } catch { } }
         }
         throw "A atualização falhou e a versão anterior foi restaurada: $erro"
     }
