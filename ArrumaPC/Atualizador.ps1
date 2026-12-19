@@ -5,7 +5,7 @@
     -SomenteFuncoes: só carrega as funções (o ArrumaPC e a tarefa do sistema usam assim).
 #>
 param(
-    [string]$Zip = '',
+    [Alias('Zip')][string]$ArquivoZip = '',
     [string]$Destinos = '',          # separados por |
     [int]$Esperar = 0,               # PID do ArrumaPC que precisa fechar antes
     [string]$Reabrir = '',           # ArrumaPC.bat a reabrir no fim
@@ -118,7 +118,7 @@ try {
     if ($Esperar) { try { [void][Diagnostics.Process]::GetProcessById($Esperar).WaitForExit(60000) } catch { } }
     # Copia primeiro e confere a CÓPIA: ninguém troca o zip no meio do caminho
     $copia = Join-Path $tmp 'pacote.zip'
-    [IO.File]::Copy($Zip, $copia)
+    [IO.File]::Copy($ArquivoZip, $copia)
     $novo = Join-Path $tmp 'novo'
     $v = Expand-ZipArruma $copia $novo
     $pastas = @($Destinos -split '\|' | Where-Object { $_ })
