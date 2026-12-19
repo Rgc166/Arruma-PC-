@@ -227,9 +227,12 @@ function Get-ReleaseGitHub($Cfg) {
     }
     $v = ([string]$r.tag_name) -replace '^[vV]', ''
     if ($v -notmatch '^\d+\.\d+(\.\d+){0,2}$') { throw "A release do GitHub tem uma versão inválida: '$($r.tag_name)'." }
-    $zip = @($r.assets | Where-Object { $_.name -eq 'ArrumaPC.zip' })[0]
-    $sha = @($r.assets | Where-Object { $_.name -eq 'ArrumaPC.zip.sha256' -or $_.name -eq 'ArrumaPC.sha256' })[0]
-    if (-not $zip) { throw 'A release do GitHub não tem o arquivo ArrumaPC.zip.' }
+    # Prefere os nomes versionados da release; mantém compatibilidade com pacotes antigos.
+    $zip = @($r.assets | Where-Object { $_.name -eq "ArrumaPC-$v.zip" })[0]
+    if (-not $zip) { $zip = @($r.assets | Where-Object { $_.name -eq 'ArrumaPC.zip' })[0] }
+    $sha = @($r.assets | Where-Object { $_.name -eq "ArrumaPC-$v.zip.sha256" })[0]
+    if (-not $sha) { $sha = @($r.assets | Where-Object { $_.name -eq 'ArrumaPC.zip.sha256' -or $_.name -eq 'ArrumaPC.sha256' })[0] }
+    if (-not $zip) { throw "A release do GitHub não tem ArrumaPC-$v.zip nem o pacote legado ArrumaPC.zip." }
     foreach ($x in @($zip, $sha)) { if ($x -and $x.browser_download_url -notmatch '^https://github\.com/') { throw 'A release aponta para um endereço inesperado.' } }
     return @{ Versao = [version]$v; Notas = [string]$r.body; Zip = [string]$zip.browser_download_url; Sha = $(if ($sha) { [string]$sha.browser_download_url } else { '' }) }
 }
