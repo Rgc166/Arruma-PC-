@@ -115,7 +115,11 @@ $base = if ($adm -and [IO.Directory]::Exists("$env:ProgramFiles\ArrumaPC")) { "$
 $tmp = Join-Path $base ('ArrumaPC-atualizar-' + [guid]::NewGuid().ToString('N'))
 try {
     [void][IO.Directory]::CreateDirectory($tmp)
-    if ($Esperar) { try { [void][Diagnostics.Process]::GetProcessById($Esperar).WaitForExit(60000) } catch { } }
+    if ($Esperar) {
+        $app = $null
+        try { $app = [Diagnostics.Process]::GetProcessById($Esperar) } catch { }
+        if ($app -and -not $app.WaitForExit(60000)) { throw 'O ArrumaPC continua aberto após 60 segundos. Feche o aplicativo e tente atualizar novamente.' }
+    }
     # Copia primeiro e confere a CÓPIA: ninguém troca o zip no meio do caminho
     $copia = Join-Path $tmp 'pacote.zip'
     [IO.File]::Copy($ArquivoZip, $copia)
