@@ -94,6 +94,20 @@ function Invoke-AcoesSistema([string[]]$Acoes, $Ids, $Cfg, [bool]$Simular) {
     try {
         foreach ($a in $Acoes) {
             if ($a -notin $script:AcoesSistema.Keys) { Write-Registro 'Ação desconhecida ignorada.'; continue }
+            # pedido.json é gravável por usuários comuns. Revalida no SYSTEM os limites
+            # da configuração protegida, sem confiar no filtro feito pela interface.
+            $habilitada = switch ($a) {
+                'limpar-area-publica' { [bool]$Cfg.SisAreaPublica }
+                'limpar-temp-windows' { [bool]$Cfg.SisWindowsTemp }
+                'limpar-prefetch'     { [bool]$Cfg.TarefasAuto.prefetch }
+                default               { $true }
+            }
+            if (-not $habilitada) {
+                $t = New-TotalSistema; $t.ok = $false; $t.erros = 1; $t.texto = 'Ação desativada na configuração protegida.'
+                $res[$a] = $t
+                Write-Registro "Ação recusada pela configuração protegida: $a" 'erro'
+                continue
+            }
             try {
                 switch ($a) {
                     'instalar-drivers' { $res[$a] = Install-DriversWU $Ids $Cfg }
