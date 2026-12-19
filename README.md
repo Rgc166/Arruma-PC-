@@ -23,7 +23,7 @@ O **Arruma PC** é uma ferramenta de administração e manutenção de computado
 
 O projeto foi pensado para cenários com vários computadores e administração remota por ferramentas como o **Veyon**. As tarefas podem ser configuradas por computador e executadas manualmente ou em modo automatizado.
 
-> **Atenção à Release v1.3.0:** a tag publicada aponta para um commit cujo `ArrumaPC/version.json` ainda informa `1.2.0`. O pacote ZIP anexado não foi inspecionado internamente nesta revisão. Antes de distribuir a v1.3.0 como atualização, confira a versão dentro do ZIP e alinhe o conteúdo com a tag. [Ver Release](https://github.com/Rgc166/Arruma-PC-/releases/tag/v1.3.0).
+> **Versão atual: v1.3.1.** Corrige a falha que impedia o atualizador de localizar o pacote baixado do GitHub. O `version.json` do pacote instalado informa `1.3.1`. [Ver Release v1.3.1](https://github.com/Rgc166/Arruma-PC-/releases/tag/v1.3.1).
 
 ## Recursos
 
@@ -50,11 +50,10 @@ O projeto já inclui imagens de ajuda que mostram partes do fluxo de uso:
 
 ## Instalação
 
-1. Abra a página de [Releases](https://github.com/Rgc166/Arruma-PC-/releases).
-2. Baixe o pacote `ArrumaPC.zip` de uma versão conferida.
-3. Extraia a pasta do programa.
-4. Execute `Instalar.bat` como administrador.
-5. Confira as mensagens de conclusão antes de usar o programa.
+1. Abra a [Release v1.3.1](https://github.com/Rgc166/Arruma-PC-/releases/tag/v1.3.1) (ou a página de [Releases](https://github.com/Rgc166/Arruma-PC-/releases) para uma versão posterior).
+2. Baixe `ArrumaPC-1.3.1.zip` e o arquivo `ArrumaPC-1.3.1.zip.sha256` correspondente.
+3. Extraia o ZIP e execute `Instalar.bat` como administrador.
+4. Confira as mensagens de conclusão antes de usar o programa.
 
 A instalação cria uma cópia protegida em `Program Files\ArrumaPC`, prepara a pasta de uso e registra as tarefas agendadas necessárias. Para instruções detalhadas, consulte o [guia completo de instalação e uso](ArrumaPC/README.md).
 

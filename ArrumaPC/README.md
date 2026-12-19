@@ -1,6 +1,10 @@
-# Arruma PC 1.2 🧹
+# Arruma PC 1.3.1 🧹
 
 Arruma e mantém os PCs do laboratório: limpa, mostra **quanto foi limpo**, desinstala apps, repara o Windows e se atualiza.
+
+## Novidades da 1.3.1
+
+- **Atualização pelo GitHub corrigida** – o atualizador mantém o caminho do pacote ZIP sem conflito com chamadas antigas que usam `-Zip`.
 
 ## Novidades da 1.2
 

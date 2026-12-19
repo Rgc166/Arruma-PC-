@@ -96,8 +96,9 @@ No GitHub:
 2. Selecione a tag correspondente à versão.
 3. Use um título como `Arruma PC v1.3.1`.
 4. Escreva as novidades, correções, avisos de compatibilidade e instruções de instalação.
-5. Anexe `ArrumaPC.zip` e `ArrumaPC.zip.sha256`.
-6. Publique e abra a página pública da Release para conferir os anexos.
+5. Renomeie os arquivos gerados para `ArrumaPC-$versao.zip` e `ArrumaPC-$versao.zip.sha256`; o conteúdo do `.sha256` continua sendo o hash do ZIP.
+6. Anexe os dois arquivos com esses nomes versionados.
+7. Publique e abra a página pública da Release para conferir os anexos.
 
 ## 4. Conferência depois da publicação
 
